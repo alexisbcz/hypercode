@@ -69,16 +69,16 @@ sparkle :: proc(x, y, size: int, c: Color) {
 	if size > 3 do for s in ([4][2]int{{1, 1}, {-1, 1}, {1, -1}, {-1, -1}}) do put(x + s.x, y + s.y, c)
 }
 
-capsule :: proc(p, a, b: V3, r: f32) -> f32 {
-	pa, ba := p - a, b - a
-	return linalg.length(pa - ba * clamp(linalg.dot(pa, ba) / linalg.dot(ba, ba), 0, 1)) - r
+// The H of the icon, see assets/app/icon_render.py
+rounded_box :: proc(p, center, half: V3, r: f32) -> f32 {
+	q := linalg.abs(p - center) - half + r
+	return linalg.length(linalg.max(q, V3{})) + min(max(q.x, max(q.y, q.z)), 0) - r
 }
 
-// Slimmer than the icon in assets/app/Hypercode.icon
 distance :: proc(p: V3) -> (d: f32, bar: bool) {
-	posts := min(capsule(p, {-170, -200, 0}, {-170, 200, 0}, 50), capsule(p, {170, -200, 0}, {170, 200, 0}, 50))
-	slant := capsule(p, {-64, -62, 0}, {64, 62, 0}, 42)
-	return min(posts, slant), slant < posts
+	posts := min(rounded_box(p, {-160, 0, 0}, {80, 225, 73}, 16), rounded_box(p, {160, 0, 0}, {80, 225, 73}, 16))
+	middle := rounded_box(p, {0, 0, 0}, {90, 58, 52}, 12)
+	return min(posts, middle), middle < posts
 }
 
 depth :: proc(p: V3) -> f32 {
@@ -87,7 +87,7 @@ depth :: proc(p: V3) -> f32 {
 }
 
 turn :: proc(p: V3) -> V3 {
-	yaw, pitch, roll: f32 = 0.56, -0.24, 0.16
+	yaw, pitch, roll: f32 = 0.50, -0.38, 0.06
 	q := p
 	q.xy = {q.x * math.cos(roll) + q.y * math.sin(roll), -q.x * math.sin(roll) + q.y * math.cos(roll)}
 	q.yz = {q.y * math.cos(pitch) - q.z * math.sin(pitch), q.y * math.sin(pitch) + q.z * math.cos(pitch)}

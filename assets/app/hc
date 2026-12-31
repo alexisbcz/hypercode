@@ -1,0 +1,58 @@
+#!/bin/sh
+# hc: opens files and folders in Hypercode from a terminal. It lives in Hypercode.app/Contents/Resources/bin; the command
+# "Shell Command: Install 'hc' command in PATH" links to it.
+self=$0
+while [ -L "$self" ]; do
+	link=$(readlink "$self")
+	case "$link" in /*) self=$link ;; *) self=$(dirname "$self")/$link ;; esac
+done
+app=$(cd "$(dirname "$self")/../../.." 2>/dev/null && pwd -P)
+program="$app/Contents/MacOS/Hypercode"
+[ -x "$program" ] || { echo "hc: Hypercode.app was moved or deleted. Open it and run \"Shell Command: Install 'hc' command in PATH\" again." >&2; exit 1; }
+
+usage() {
+	cat <<'END'
+Usage: hc [options] [path...]
+
+  hc .                      open this folder
+  hc file.txt               open a file, also one that does not exist yet
+  hc -g file.txt:10:5       open a file at a line and column
+
+Options:
+  -n, --new-window          open a new window
+  -r, --reuse-window        open a folder in the window used last
+  -g, --goto                paths may end in :line[:column]
+  -v, --version             print the version
+  -h, --help                print this text
+  --                        everything after it is a path
+END
+}
+
+# `open` starts the app in another folder, so every path must be whole. Each argument is moved from the front to the end.
+only_paths=
+count=$#
+while [ "$count" -gt 0 ]; do
+	argument=$1
+	shift
+	count=$((count - 1))
+	if [ -z "$only_paths" ]; then
+		case "$argument" in
+			-h|--help) usage; exit 0 ;;
+			-v|--version) exec /usr/bin/plutil -extract CFBundleShortVersionString raw -o - "$app/Contents/Info.plist" ;;
+			-n|--new-window|-r|--reuse-window|-g|--goto) set -- "$@" "$argument"; continue ;;
+			--) only_paths=yes; set -- "$@" "$argument"; continue ;;
+			-w|--wait|-d|--diff|-) echo "hc: $argument is not supported yet" >&2; exit 2 ;;
+			-*) echo "hc: unknown option $argument (see hc --help)" >&2; exit 2 ;;
+		esac
+	fi
+	case "$argument" in
+		"") continue ;;
+		/*) ;;
+		*) argument="$PWD/$argument" ;;
+	esac
+	set -- "$@" "$argument"
+done
+
+# A Hypercode that runs takes the paths and comes to the front; otherwise it starts with them
+if "$program" --hand-over "$@"; then exec /usr/bin/open -a "$app"; fi
+exec /usr/bin/open -a "$app" --args "$@"
