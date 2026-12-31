@@ -526,6 +526,7 @@ canvas_set_size :: proc(el: ^Element, w, h: int) {
 	c.w, c.h = max(w, 0), max(h, 0)
 	delete(c.pixels, el.doc.allocator)
 	c.pixels = nil
+	c.dirty = {} // of the other size; the texture may still have this one
 	mark_layout_child(el)
 	canvas_commit(el)
 }

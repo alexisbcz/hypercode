@@ -80,7 +80,7 @@ sticky_scroll_widget_create :: proc(editor: ^eb.Code_Editor) -> ^Sticky_Scroll_W
 	w.state_start_line_numbers.allocator, w.state_end_line_numbers.allocator = editing_heap(), editing_heap()
 	w.rendered_lines.allocator, w.line_numbers.allocator = editing_heap(), editing_heap()
 
-	doc := eb.code_editor_get_dom_node(editor).doc
+	doc := eb.code_editor_get_container_dom_node(editor).doc // there is no view without a model, for example for a missing file
 	div :: proc(doc: ^dom.Document, class: string) -> ^dom.Element {
 		el := dom.node_retain(dom.create_element(doc, "div"))
 		dom.set_class_name(el, class)
@@ -169,6 +169,7 @@ update_widget_width :: proc(w: ^Sticky_Scroll_Widget) {
 	layout := eb.code_editor_get_layout_info(w.editor)
 	scrollbar := f64(layout.vertical_scrollbar_width)
 	dom.style_set_px(w.line_numbers_dom_node, .Width, f64(layout.content_left))
+	dom.style_set_px(w.lines_dom_node_scrollable, .Left, f64(layout.content_left)) // floats do not push absolute boxes here
 	dom.style_set_property(w.lines_dom_node_scrollable, "--vscode-editorStickyScroll-scrollableWidth", px(eb.code_editor_get_scroll_width(w.editor) - scrollbar))
 	dom.style_set_px(w.root_dom_node, .Width, f64(layout.width) - scrollbar)
 }
