@@ -72,7 +72,8 @@ A container is an icon in the activity bar or a tab in the panel (`location`; th
 
 - `register_view_container` also registers the command that opens it (id = that of the container unless `open_command` has one), with a menu
   item in View. `register_view` registers `<view id>.focus`.
-- `create(data, w, view)` fills `view.body` when the view first shows, and returns the `View_Content` callbacks. Use `view.context_keys` for
+- `create(data, w, view)` fills `view.body` when the view first shows, never before the features of phase `.Ready` exist,
+  and returns the `View_Content` callbacks (`destroy` runs before the features end). Use `view.context_keys` for
   lists and toolbars inside.
 - Title actions: menu items on `platform.MENU_VIEW_TITLE` with `when_ = context_key_expr_equals("view", id)`, group `navigation` for icons,
   others go to "...". For a container: `MENU_VIEW_CONTAINER_TITLE` with the key `viewContainer`.

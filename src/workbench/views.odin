@@ -98,6 +98,7 @@ Views :: struct {
 	focused_view:                 platform.Context_Key,
 	active_keys:                  [View_Container_Location]platform.Context_Key,
 	when_keys:                    base.Js_Set(string), // that views depend on
+	contents_ready:               bool, // the features that views use exist; see views_create_contents
 	drag_open:                    ^View_Container,
 	drag_timer:                   base.Timer,
 	next_generated:               int,

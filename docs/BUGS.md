@@ -19,6 +19,10 @@ cursors, palette, quick open, search, terminal (split, vim, kill), git diff/stag
 - [x] Shortcuts in native menus were written as text ("Cut [⌘X]") on keyboards other than US ones: menus now use the character of the key
       (`menu_accelerator` in `src/base_ui/native_menu.odin`, also for the menu bar). Shift with punctuation stays text, as in VS Code.
 - [x] Quick open showed a general icon for every file.
+- [x] The Problems list stayed empty: views that are open at the start were filled before the features they use existed (`views_create_contents`).
+- [x] Quitting could crash with a terminal open (features ended before their views), after a hover (the hover service kept elements of a closed
+      window) and after the palette was used (focus went to editors that were gone).
+- [x] A task with a short command could run forever: its exit was missed when it came together with the last output (`piped_drain`).
 
 Not a bug: the word at the cursor is highlighted as soon as a file opens. VS Code does the same when the text gets the focus.
 
@@ -27,5 +31,9 @@ untouched), closing a window with Save, Don't Save and Cancel, a second window, 
 a folder of 50,000 files (quick open, search). Scrolling `text_model.odin` in a release build: 4.3 ms per frame on the CPU, 3 of 400 frames over
 8.3 ms (120 Hz). Jumping 50 lines per frame: 4.5 ms, but 25 of 60 frames over 8.3 ms, 16.8 ms at worst. The work of the GPU is not in it.
 
+Third round, same day, and working: clangd (problems, hover, completion, inlay hints), lldb-dap (breakpoint, variables, call stack, step, continue).
+All scripted tests also end with a normal quit while freed memory is overwritten (`MallocScribble=1 MallocPreScribble=1`), which shows most uses
+of freed memory. `-sanitize:address` does not start with this compiler.
+
 Open:
-- [ ] Not tried yet: a debug session, language servers, dragging, IME, VoiceOver.
+- [ ] Not tried yet: other language servers and debuggers, dragging, IME, VoiceOver.

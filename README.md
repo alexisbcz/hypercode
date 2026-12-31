@@ -40,7 +40,7 @@
 - **Git.** Stage by file or by hunk, commit, and read diffs side by side.
 - **Search.** Quick open, command palette, and find and replace across files.
 - **Highlighting without grammars.** Hand-written lexers ported from [Pierre Highlights](https://github.com/pierrecomputer/pierre), for more than 150 languages.
-- **Language servers and debuggers.** Clients for LSP and DAP are in. They still need [real testing](#good-to-know).
+- **Language servers and debuggers.** Clients for LSP and DAP are in. Tried so far with [clangd and lldb](#good-to-know).
 - **Your habits.** The same shortcuts, `settings.json` and `keybindings.json` format, and themes in VS Code's format.
 
 ## Build it
@@ -87,7 +87,7 @@ It comes to 34 packages and about 500,000 lines of Odin, tables of data included
 It's early. The basics work, and we use scripted input to check them. Not there yet:
 
 - **It's young.** Unsaved work came back after quitting, a crash and a reload in our tests, but keep your work in Git.
-- **Language servers and debugging** are written but untested.
+- **Language servers and debugging** work with clangd and lldb-dap. Others are untested.
 - **It hasn't had a security review.** Don't open folders you don't trust.
 - **VS Code extensions** are next. Today you can install themes from a `.vsix` file, and nothing else.
 - **Windows and Linux** come later. The code is split for it, but only macOS exists today.

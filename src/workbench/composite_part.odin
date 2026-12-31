@@ -453,12 +453,41 @@ render_body :: proc(data: rawptr, pane: ^Pane, body: ^dom.Element) {
 		dom.set_attribute(view.body, "tabindex", "-1")
 	}
 	dom.append_child(body, view.body)
-	if !view.created {
-		view.created = true
-		if view.descriptor.create != nil do view.content = view.descriptor.create(view.descriptor.data, view.w, view)
-		if view.visible && view.content.set_visible != nil do view.content.set_visible(view.content.data, true)
-	}
+	if view.w.views.contents_ready do view_create_content(view)
 	view_update_welcome(view)
+}
+
+@(private = "file")
+view_create_content :: proc(view: ^View) {
+	if view.created do return
+	view.created = true
+	if view.descriptor.create != nil do view.content = view.descriptor.create(view.descriptor.data, view.w, view)
+	if view.visible && view.content.set_visible != nil do view.content.set_visible(view.content.data, true)
+}
+
+// The parts open before the features of phase `.Ready` start, but views need theirs: views that are open already get their content here.
+@(private)
+views_create_contents :: proc(w: ^Workbench) {
+	w.views.contents_ready = true
+	for i := 0; i < len(w.views.views); i += 1 {
+		view := w.views.views[i]
+		if view.body == nil || view.created do continue
+		view_create_content(view)
+		if view.height > 0 && view.content.layout != nil do view.content.layout(view.content.data, view.width, view.height)
+		view_update_welcome(view)
+	}
+}
+
+// The other end of views_create_contents: the contents may use their features to the last moment, so they go first. Their state is saved already.
+@(private)
+views_destroy_contents :: proc(w: ^Workbench) {
+	w.views.contents_ready = false
+	for view in w.views.views do if view.created {
+		view_hide(view)
+		content := view.content
+		view.content, view.created = {}, false
+		if content.destroy != nil do content.destroy(content.data)
+	}
 }
 
 @(private)

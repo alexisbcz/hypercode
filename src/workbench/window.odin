@@ -303,6 +303,7 @@ show :: proc(w: ^Workbench) {
 enter_phase :: proc(w: ^Workbench, phase: Lifecycle_Phase) {
 	w.phase = phase
 	features_start(w, phase)
+	if phase == .Ready do views_create_contents(w)
 	base.fire(&w.on_did_change_phase, phase)
 }
 
@@ -746,6 +747,7 @@ window_destroy :: proc(w: ^Workbench) {
 	application_window_gone(app, w)
 	if w.window != nil do gfx.window_set_state_handler(w.window, {})
 
+	if w.doc != nil && w.views != nil do views_destroy_contents(w)
 	features_stop(w)
 	base.store_destroy(&w.close_state.container_events)
 	base.store_destroy(&w.store)

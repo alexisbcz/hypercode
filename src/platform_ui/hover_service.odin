@@ -61,6 +61,13 @@ hover_service_create :: proc(services: ^platform.Services) -> ^Hover_Service {
 			return nil
 		},
 	}))
+	// The service outlives the windows, their elements do not
+	base.store_add(&s.store, base.event_subscribe(base_ui.on_will_unregister_window(), s, proc(data: rawptr, doc: ^dom.Document) {
+		s := (^Hover_Service)(data)
+		cancel_pending(s)
+		hide_all(s)
+		if elements := s.last_target.target_elements; len(elements) > 0 && elements[0].doc == doc do forget_last(s)
+	}))
 	base.store_add(&s.store, platform.register_theming_participant(s, proc(_: rawptr, theme: ^platform.Color_Theme, collector: platform.Css_Style_Collector) {
 		border, ok := platform.color_theme_get_color(theme, platform.EDITOR_HOVER_BORDER).?
 		if !ok do return

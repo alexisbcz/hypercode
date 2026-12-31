@@ -78,11 +78,11 @@ piped_drain :: proc(i: ^Instance) {
 	defer delete(buffer, wb.sh_heap())
 	process := i.process
 	if process == nil do return
-	status, ended := pty.exit_status(process.pty)
 	for _ in 0 ..< 16 {
 		n := pty.read(process.pty, buffer)
 		if n == 0 {
-			if ended {
+			// Only now: the exit counts once all output is read, and output and exit may share one notice
+			if status, ended := pty.exit_status(process.pty); ended {
 				piped_stop(i)
 				instance_process_ended(i, status.code, status.signal)
 			}

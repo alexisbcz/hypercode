@@ -332,6 +332,7 @@ focus_container :: proc(w: ^Workbench, location: View_Container_Location) {
 
 @(private)
 editor_area_focus :: proc(w: ^Workbench) {
+	if w.closing do return // the editors may be gone
 	if w.editors.focus != nil do w.editors.focus(w.editors.data)
 	else do dom.focus(w.container)
 }
