@@ -3,7 +3,7 @@
 //
 //   app_test.exe <Hypercode.exe> <folder for the pictures> [part]...
 //
-// Parts: look, edit, git, terminal, window, extension, close (default: all). Settings and files live in a new folder below the temporary one.
+// Parts: look, edit, again, git, terminal, window, extension, close (default: all). Settings and files live in a new folder below the temporary one.
 // Exit code: 0 = all passed, 1 = some failed, 2 = it could not start, 3 = it hung.
 package windows_app_test
 
@@ -26,7 +26,7 @@ foreign user32 {
 }
 
 failed: int
-pictures, root, project, roaming: string
+exe, pictures, root, project, roaming: string
 number: int
 process: os.Process
 window: win.HWND
@@ -56,17 +56,18 @@ main :: proc() {
 	win.SetProcessDpiAwarenessContext(win.DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2)
 	larger_screen()
 	dark_mode(false)
-	exe, _ := os.get_absolute_path(os.args[1], context.allocator)
+	exe, _ = os.get_absolute_path(os.args[1], context.allocator)
 	pictures, _ = os.get_absolute_path(os.args[2], context.allocator)
 	_ = os.make_directory_all(pictures)
 	prepare()
 
-	if !start(exe, {project, join(project, "\\main.odin")}) do finish()
+	if !start({project, join(project, "\\main.odin")}) do finish()
 	sleep(4000)
 	picture("start")
 	check("the title names file and folder", strings.contains(title(), "main.odin") && strings.contains(title(), "project"), title())
 	if wants("look") do part_look()
 	if wants("edit") do part_edit()
+	if wants("again") do part_again()
 	if wants("git") do part_git()
 	if wants("terminal") do part_terminal()
 	if wants("window") do part_window()
@@ -133,6 +134,35 @@ part_edit :: proc() {
 	sleep(2500)
 	picture("search")
 	press("Ctrl+Shift+E")
+	sleep(500)
+}
+
+// A second start hands its files to the first one. Paths in other letters lead to the same folder.
+part_again :: proc() {
+	again :: proc(path: string) -> bool {
+		environment := app_environment()
+		second, error := os.process_start({command = {exe, path}, env = environment, working_dir = root, stdout = os.stdout, stderr = os.stderr})
+		if error != nil do return false
+		state, wait_error := os.process_wait(second, 20 * time.Second)
+		sleep(2000)
+		return wait_error == nil && state.exited && state.exit_code == 0
+	}
+	windows :: proc() -> (count: int) {
+		win.EnumWindows(proc "system" (hwnd: win.HWND, data: int) -> win.BOOL {
+			name: [64]u16
+			n := win.GetClassNameW(hwnd, &name[0], len(name))
+			WANTED := [?]u16{'H', 'y', 'p', 'e', 'r', 'c', 'o', 'd', 'e', 'W', 'i', 'n', 'd', 'o', 'w'}
+			if win.IsWindowVisible(hwnd) && n == len(WANTED) && ([^]u16)(&name[0])[len(WANTED) - 1] == 'w' && name[0] == 'H' && name[9] == 'W' do (^int)(uintptr(data))^ += 1
+			return true
+		}, int(uintptr(&count)))
+		return
+	}
+	check("a second start ends at once", again(join(project, "\\SRC\\LIST.TS")))
+	check("its file opens in the first window, with the name on the disk", strings.contains(title(), "list.ts"), title())
+	check("the folder in other letters", again(strings.to_upper(project, context.temp_allocator)))
+	check("is the window that is open", windows() == 1, fmt.tprint(windows()))
+	picture("second_start")
+	win.SetForegroundWindow(window)
 	sleep(500)
 }
 
@@ -213,7 +243,11 @@ part_extension :: proc() {
 	entries, _ := os.read_all_directory_by_path(join(roaming, "\\Hypercode\\extensions"), context.temp_allocator)
 	for e in entries do names = join(names, " ", e.name)
 	check("the extension is installed", strings.contains(strings.to_lower(names, context.temp_allocator), "pkief.material-icon-theme"), names)
-	press("Escape")
+	press("Enter") // use the icons
+	sleep(3000)
+	press("Ctrl+Shift+E")
+	sleep(1500)
+	picture("extension_icons")
 }
 
 part_close :: proc() {
@@ -292,16 +326,20 @@ main :: proc() {
 }
 `
 
-start :: proc(exe: string, arguments: []string) -> bool {
+app_environment :: proc() -> []string {
 	environment := make([dynamic]string, context.temp_allocator)
 	list, _ := os.environ(context.temp_allocator)
 	for e in list do if !strings.has_prefix(strings.to_upper(e, context.temp_allocator), "APPDATA=") do append(&environment, e)
 	append(&environment, join("APPDATA=", roaming))
+	return environment[:]
+}
+
+start :: proc(arguments: []string) -> bool {
 	command := make([dynamic]string, context.temp_allocator)
 	append(&command, exe)
 	append(&command, ..arguments)
 	error: os.Error
-	process, error = os.process_start({command = command[:], env = environment[:], working_dir = root, stdout = os.stdout, stderr = os.stderr})
+	process, error = os.process_start({command = command[:], env = app_environment(), working_dir = root, stdout = os.stdout, stderr = os.stderr})
 	if error != nil {
 		check("the app starts", false, fmt.tprint(error))
 		return false

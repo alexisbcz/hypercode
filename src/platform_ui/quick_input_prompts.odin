@@ -3,6 +3,7 @@
 package platform_ui
 
 import "core:slice"
+import "core:strings"
 import "hc:base"
 import "hc:base_ui"
 
@@ -60,8 +61,33 @@ Pick_Session :: struct {
 	store:       base.Disposable_Store,
 }
 
+// Copies of items with their id, texts and `data`, owned by the promise: for quick_input_service_pick.
+quick_pick_items_promise :: proc(items: []Quick_Pick_Item) -> ^base.Promise([]^Quick_Pick_Item) {
+	list := make([]^Quick_Pick_Item, len(items), heap())
+	for item, i in items {
+		copied := make_new(Quick_Pick_Item)
+		copied.type, copied.data = item.type, item.data
+		copied.ignore_icons, copied.picked, copied.always_show = item.ignore_icons, item.picked, item.always_show
+		copied.id = strings.clone(item.id, heap())
+		copied.label = base.text_clone_utf16(item.label, heap())
+		copied.description = base.text_clone_utf16(item.description, heap())
+		copied.detail = base.text_clone_utf16(item.detail, heap())
+		list[i] = copied
+	}
+	return base.promise_resolved(list, proc(list: []^Quick_Pick_Item) {
+		for item in list {
+			delete(item.id, heap())
+			base.text_delete_utf16(item.label, heap())
+			base.text_delete_utf16(item.description, heap())
+			base.text_delete_utf16(item.detail, heap())
+			free(item, heap())
+		}
+		delete(list, heap())
+	})
+}
+
 // Shows the pick at once and the items when `picks` has resolved. A rejection of `picks` is passed on. The items must live as long as the
-// promise that delivers them.
+// promise that delivers them, or, when that promise owns nothing, until the result is delivered.
 quick_input_service_pick :: proc(
 	s: ^Quick_Input_Service,
 	picks: ^base.Promise([]^Quick_Pick_Item),
@@ -156,7 +182,8 @@ show_picks :: proc(session: ^Pick_Session) {
 	p := session.pick
 	p.busy = false
 	items := session.picks.value
-	quick_pick_set_items(p, items, base.promise_retain(session.picks), proc(data: rawptr, _: []^Quick_Pick_Item) {
+	if session.picks.destroy_value == nil do quick_pick_set_items(p, items) // gone from the list as soon as the pick is
+	else do quick_pick_set_items(p, items, base.promise_retain(session.picks), proc(data: rawptr, _: []^Quick_Pick_Item) {
 		base.promise_release((^base.Promise([]^Quick_Pick_Item))(data))
 	})
 	if p.can_select_many {

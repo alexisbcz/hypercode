@@ -2,12 +2,12 @@
 
 <p align="center">
   <b>The editor you know, without the browser inside.</b><br>
-  A VS Code-like editor for macOS and Linux, written in <a href="https://odin-lang.org">Odin</a>. No Electron, no web view.
+  A VS Code-like editor for macOS, Linux and Windows, written in <a href="https://odin-lang.org">Odin</a>. No Electron, no web view.
 </p>
 
 <p align="center">
   <a href="LICENSE"><img alt="MIT License" src="https://shieldcn.dev/badge/license-MIT.svg?size=xs&amp;variant=secondary"></a>
-  <a href="#build-it"><img alt="macOS 13 or later, Linux" src="https://shieldcn.dev/badge/platform-macOS_13%2B_%7C_Linux.svg?size=xs&amp;variant=secondary"></a>
+  <a href="#build-it"><img alt="macOS 13 or later, Linux, Windows" src="https://shieldcn.dev/badge/platform-macOS_13%2B_%7C_Linux_%7C_Windows.svg?size=xs&amp;variant=secondary"></a>
   <a href="https://odin-lang.org"><img alt="Written in Odin" src="https://shieldcn.dev/badge/written_in-Odin.svg?size=xs&amp;variant=secondary"></a>
   <a href="#good-to-know"><img alt="Status: early" src="https://shieldcn.dev/badge/status-early.svg?size=xs&amp;variant=secondary"></a>
   <a href="CONTRIBUTING.md"><img alt="Pull requests welcome" src="https://shieldcn.dev/badge/PRs-welcome.svg?size=xs&amp;variant=secondary"></a>
@@ -71,9 +71,16 @@ TARGET=linux_amd64 scripts/build_ghostty.sh   # or linux_arm64
 scripts/build_linux.sh release                # makes build/linux/Hypercode
 ```
 
+**On Windows** you need Odin, Zig, Git and Visual Studio's C++ build tools. In Git Bash, after fetching libghostty:
+
+```sh
+TARGET=windows_amd64 scripts/build_ghostty.sh
+powershell -ExecutionPolicy Bypass -File scripts/build_windows.ps1 release   # makes build\windows\Hypercode.exe
+```
+
 ## How it works
 
-Hypercode doesn't wrap a web editor. It ports the libraries to Odin and draws everything itself, with Metal and CoreText on macOS and OpenGL, FreeType and HarfBuzz on Linux.
+Hypercode doesn't wrap a web editor. It ports the libraries to Odin and draws everything itself, with Metal and CoreText on macOS, OpenGL, FreeType and HarfBuzz on Linux, and Direct3D 11 and DirectWrite on Windows.
 
 | Job | Comes from |
 | --- | --- |
@@ -98,8 +105,8 @@ It's early. The basics work, and we use scripted input to check them. Not there 
 - **It hasn't had a security review.** Don't open folders you don't trust.
 - **VS Code extensions** with code need Node.js 22.15 or newer. Vim and Sort Lines work. Extensions that add completions, hovers, side bar views, web pages, debuggers or source control don't yet: [the list](docs/gaps/wb_ext_host.md).
 - **Linux** is new. It was tried on X11 and Wayland in an ARM virtual machine, not yet on a real graphics card or under GNOME or KDE. The x86-64 version builds, but nobody has run it. [What's missing](docs/gaps/gfx_linux.md).
-- **Windows** isn't ready. The code is written and builds, and [we're working on making it run](docs/PLATFORMS.md).
-- **VoiceOver** has what it needs to read the editor, but nobody has listened to it yet. Linux has no screen reader support.
+- **Windows** is the newest. It passes its tests on GitHub's Windows Server 2025 machines: editing, Git, search, PowerShell, extensions. Nobody has tried it on Windows 10 or 11, or with a real graphics card. [What's missing](docs/gaps/gfx_windows.md).
+- **VoiceOver** has what it needs to read the editor, but nobody has listened to it yet. Linux and Windows have no screen reader support.
 
 [Known bugs](docs/BUGS.md) · [Differences from the originals, package by package](docs/gaps)
 

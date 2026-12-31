@@ -834,6 +834,7 @@ test_pty :: proc() {
 			pty.write(s.p, transmute([]u8)string("Start-Sleep 100\r"))
 			pump(time.Second)
 			check("Ctrl+C is sent", pty.signal(s.p, .Interrupt))
+			pump(2 * time.Second) // PowerShell throws away what is typed until it is back
 			clear(&s.text)
 			pty.write(s.p, transmute([]u8)string("'after ' + (1 + 1)\r"))
 			s.wanted = "after 2"

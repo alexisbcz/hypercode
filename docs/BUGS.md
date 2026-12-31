@@ -68,7 +68,11 @@ Fourth round, 2026-12-31, and working after the fixes below:
 - [x] A damaged PNG printed in the terminal, or used as a picture, could freeze the editor and fill the memory (`core:image/png`): now `base.png_decode`
       and `gfx.jpeg_load`, tried with 306 damaged files in the terminal.
 
+- [x] Pickers for icon themes, extensions, tab size and Unicode options freed their items while the list still showed them: Ctrl+P after it crashed.
+- [x] Tabs and breadcrumbs ignored installed icon themes (`file_icon_view_set` in `src/workbench/editor_tabs.odin`).
+
 Open:
+- [ ] Search results, the Problems list and path suggestions show our own file icons, also with an installed icon theme.
 - [ ] VoiceOver: the tree was read and driven by another program through the Accessibility API, but nobody has listened to it.
 - [ ] Not tried yet: rust-analyzer, zls, debugging with `console: externalTerminal`, a remote debugger, dragging with the
       system's own drag session (to and from Finder), real input sources and dead keys of the keyboard (macOS composes only for the active app).

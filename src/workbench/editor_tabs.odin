@@ -61,7 +61,8 @@ drag_clear_editor :: proc(d: ^Editor_Drag) {
 
 @(private)
 File_Icon_View :: struct {
-	canvas: ^dom.Element,
+	canvas: ^dom.Element, // our drawings
+	themed: ^dom.Element, // the icon of an installed theme
 	icon:   ^icons.File_Icon,
 }
 
@@ -94,18 +95,30 @@ file_icon_view_init :: proc(v: ^File_Icon_View, parent: ^dom.Element) {
 		append(c.out, gfx.Cmd_Pop_Transform{})
 	})
 	dom.append_child(parent, v.canvas)
+	v.themed = sh_append(parent, "editor-file-icon", "span")
+	dom.set_attribute(v.themed, "aria-hidden", "true")
 }
 
 @(private)
-file_icon_view_set :: proc(v: ^File_Icon_View, icon: ^icons.File_Icon) {
+file_icon_view_set :: proc(v: ^File_Icon_View, w: ^Workbench, resource: base.Uri) {
+	theme := application_icon_theme()
+	sh_show(v.canvas, theme.built_in)
+	sh_show(v.themed, !theme.built_in && theme.has_file_icons)
+	if !theme.built_in {
+		icon, ok := application_file_icon(resource.path, language = ec.detect_language_id(w.editor_services.models, w.editor_services.languages, resource))
+		themed_icon_apply(v.themed, icon if ok else nil)
+		return
+	}
+	icon := ec.get_file_icon(w.editor_services.models, w.editor_services.languages, resource)
 	if v.icon == icon do return
 	v.icon = icon
 	dom.canvas_commit(v.canvas)
 }
 
 @(private)
-file_icon_of :: proc(w: ^Workbench, resource: base.Uri) -> ^icons.File_Icon {
-	return ec.get_file_icon(w.editor_services.models, w.editor_services.languages, resource)
+file_icon_view_hide :: proc(v: ^File_Icon_View) {
+	sh_show(v.canvas, false)
+	sh_show(v.themed, false)
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -482,7 +495,7 @@ tab_update :: proc(tab: ^Tab, index: int, description: string) {
 	icon: base.Theme_Icon
 	if input.get_icon != nil do icon = input.get_icon(input)
 	uri, has_uri := input.resource.?
-	dom.toggle_class(tab.icon.canvas, "hidden", icon.id != "" || !has_uri)
+	if icon.id != "" || !has_uri do file_icon_view_hide(&tab.icon)
 	dom.toggle_class(tab.codicon, "hidden", icon.id == "")
 	if icon.id != "" {
 		if icon.id != tab.codicon_id {
@@ -490,7 +503,7 @@ tab_update :: proc(tab: ^Tab, index: int, description: string) {
 			dom.set_class_name(tab.codicon, strings.concatenate({"tab-codicon ", base.theme_icon_as_class_name(icon, a)}, a))
 		}
 	} else if has_uri {
-		file_icon_view_set(&tab.icon, file_icon_of(w, uri))
+		file_icon_view_set(&tab.icon, w, uri)
 	}
 
 	name := input.get_name(input, a)

@@ -213,6 +213,12 @@ editors_create :: proc(w: ^Workbench) -> Editor_Area {
 			group_relayout(g)
 		}
 	}))
+	if the_application != nil && the_application.themes != nil do base.store_add(&s.store, base.subscribe(&the_application.themes.on_did_change_icons, s, proc(data: rawptr, _: struct{}) {
+		for g in (cast(^Editors)data).groups {
+			tabs_update(g.tabs)
+			editor_breadcrumbs_icons_changed(g.crumbs)
+		}
+	}))
 	base.store_add(&s.store, base.subscribe(&w.services.keybindings.on_did_update_keybindings, s, proc(data: rawptr, _: struct{}) {
 		for g in (cast(^Editors)data).groups do group_update_watermark(g)
 	}))
