@@ -14,6 +14,9 @@ main :: proc() {
 		// git and ssh start this program to ask for a password
 		if is_helper, exit_code := wb_scm.askpass_run_as_helper(); is_helper do os.exit(exit_code)
 	}
+	when ODIN_OS == .Darwin {
+		if len(os.args) > 1 && os.args[1] == "--hand-over" do os.exit(0 if wb.application_hand_over(os.args[2:]) else 3)
+	}
 	// False when another Hypercode took over the files of the command line, or without a graphical session
 	_ = wb.application_run({arguments = os.args[1:], register = register_features})
 }

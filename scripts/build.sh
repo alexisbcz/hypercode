@@ -28,7 +28,7 @@ done
 [ "$(uname -s)" = Darwin ] || die "Hypercode is built on macOS only"
 for tool in odin codesign plutil; do command -v "$tool" >/dev/null 2>&1 || die "$tool not found"; done
 [ -f "$build/ghostty/lib/libghostty-vt.a" ] || die "libghostty-vt is missing; run scripts/build_ghostty.sh first"
-for file in Info.plist Assets.car Hypercode.icns licenses.md; do [ -f "$assets/$file" ] || die "$assets/$file is missing"; done
+for file in hc Info.plist Assets.car Hypercode.icns licenses.md; do [ -f "$assets/$file" ] || die "$assets/$file is missing"; done
 version=$(sed -n 's/^APPLICATION_VERSION :: "\([^"]*\)".*/\1/p' "$root/src/workbench/application.odin")
 [ -n "$version" ] || die "cannot read APPLICATION_VERSION from src/workbench/application.odin"
 
@@ -52,9 +52,10 @@ case "$what" in release|all) compile release -o:speed -use-separate-modules ;; e
 # The bundle is made beside the old one, so that a failure leaves that as it was
 new="$build/Hypercode.app.new"
 rm -rf "$new"
-mkdir -p "$new/Contents/MacOS" "$new/Contents/Resources"
+mkdir -p "$new/Contents/MacOS" "$new/Contents/Resources/bin"
 cp "$build/$last/Hypercode" "$new/Contents/MacOS/Hypercode"
 cp "$assets/Assets.car" "$assets/Hypercode.icns" "$assets/licenses.md" "$new/Contents/Resources/"
+cp "$assets/hc" "$new/Contents/Resources/bin/hc"
 cp "$assets/Info.plist" "$new/Contents/Info.plist"
 plutil -replace CFBundleShortVersionString -string "$version" "$new/Contents/Info.plist"
 plutil -replace CFBundleVersion -string "$version" "$new/Contents/Info.plist"

@@ -46,6 +46,7 @@ Application :: struct {
 	next_id:       int,
 	started:       bool, // the settings are read, windows can open
 	waiting:       [dynamic]Pending_Open, // came before that
+	opening:       int, // paths whose kind is being looked up; a window comes
 	quitting:      bool, // the windows are being asked
 	quit_approved: bool,
 	system_asks:   bool, // inside on_should_quit
@@ -84,6 +85,14 @@ application :: proc() -> ^Application {return the_application}
 
 // ---------------------------------------------------------------------------------------------------------------------
 // Start and end
+
+when ODIN_OS == .Darwin {
+	// For the command `hc`: gives the command line to the Hypercode that runs, and starts nothing. False when none runs.
+	application_hand_over :: proc(arguments: []string) -> bool {
+		request, list := parse_arguments(arguments)
+		return os_instance_hand_over(os_user_data_directory(os_home_directory(context.temp_allocator), context.temp_allocator), instance_text(list, request))
+	}
+}
 
 // The whole life of the program. False when another instance took over the arguments, or without a graphical session.
 application_run :: proc(options: Application_Options) -> bool {
@@ -140,7 +149,7 @@ application_run :: proc(options: Application_Options) -> bool {
 		on_will_quit = proc(data: rawptr) {shut_down((^Application)(data))},
 		on_reopen = proc(data: rawptr) {
 			app := (^Application)(data)
-			if app.started && len(app.windows) == 0 do _ = application_open_window({})
+			if app.started && len(app.windows) == 0 && app.opening == 0 do _ = application_open_window({})
 		},
 		on_active = proc(data: rawptr, active: bool) {
 			app := (^Application)(data)
@@ -305,6 +314,7 @@ application_open_paths :: proc(paths: []Open_Path, request := Open_Request{}) {
 		request: Open_Request,
 	}
 	o := sh_new(Open)
+	app.opening += 1
 	o.paths, o.request = clone_paths(paths), request
 	o.kinds = make([]Path_Kind, len(paths), sh_heap())
 	p := base.promise_from_job(o, proc(data: rawptr, _: ^base.Job) -> (struct{}, base.Error) {
@@ -318,6 +328,7 @@ application_open_paths :: proc(paths: []Open_Path, request := Open_Request{}) {
 		if err == nil && the_application != nil do open_resolved(the_application, o.paths, o.kinds, o.request)
 	}, proc(data: rawptr) {
 		o := (^Open)(data)
+		if the_application != nil do the_application.opening -= 1
 		free_paths(o.paths)
 		delete(o.kinds, sh_heap())
 		free(o, sh_heap())

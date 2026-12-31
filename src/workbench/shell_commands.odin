@@ -72,6 +72,7 @@ register_workbench :: proc() {
 	register_quick_access()
 	register_window_commands()
 	register_file_commands()
+	when ODIN_OS == .Darwin do register_shell_command()
 	register_workspace_commands()
 	register_layout_commands()
 	register_view_commands()

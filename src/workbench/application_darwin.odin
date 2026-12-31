@@ -134,6 +134,21 @@ os_instance_claim :: proc(folder, message: string, receive: proc(message: string
 	return true
 }
 
+// Gives the message to the Hypercode that runs. False when there is none.
+@(private)
+os_instance_hand_over :: proc(folder, message: string) -> bool {
+	lock := posix.open(strings.clone_to_cstring(joined(folder, "/main.lock"), context.temp_allocator), {.RDWR, .CLOEXEC})
+	if lock < 0 do return false
+	defer posix.close(lock)
+	if flock(lock, LOCK_EXCLUSIVE_NOW) == 0 do return false
+	address := socket_address(joined(folder, "/main.sock")) or_return
+	for _ in 0 ..< 50 { // it may just be starting
+		if send_message(&address, message) do return true
+		time.sleep(100 * time.Millisecond)
+	}
+	return false
+}
+
 @(private = "file")
 send_message :: proc(address: ^posix.sockaddr_un, message: string) -> bool {
 	fd := posix.socket(.UNIX, .STREAM)

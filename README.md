@@ -42,6 +42,7 @@
 - **Highlighting without grammars.** Hand-written lexers ported from [Pierre Highlights](https://github.com/pierrecomputer/pierre), for more than 150 languages.
 - **Language servers and debuggers.** C and C++, TypeScript, Python, Go, Odin, CSS, HTML and JSON; debugging with lldb, debugpy, Delve and js-debug. You install the servers yourself.
 - **VS Code extensions, a first part.** Install from [Open VSX](https://open-vsx.org). Themes, icons, snippets and languages work natively; code runs in your own Node.js. [What works](#good-to-know).
+- **From the terminal.** `hc .` opens a folder, `hc -g file:10` a line. On macOS, run "Shell Command: Install 'hc' command in PATH" once from the command palette.
 - **Your habits.** The same shortcuts, `settings.json` and `keybindings.json` format, and themes in VS Code's format.
 
 ## Build it

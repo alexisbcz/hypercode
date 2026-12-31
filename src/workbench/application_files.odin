@@ -96,13 +96,19 @@ destroy_environment :: proc(list: []string) {
 // ---------------------------------------------------------------------------------------------------------------------
 // One instance per user. The second one hands over what it was asked to open. Fields end with a zero byte, which no path contains.
 
-// Whether this process is the first; otherwise the first one has got the request.
+// In the temp allocator.
 @(private)
-instance_claim :: proc(user_data: string, paths: []Open_Path, request: Open_Request) -> bool {
+instance_text :: proc(paths: []Open_Path, request: Open_Request) -> string {
 	b := strings.builder_make(context.temp_allocator)
 	fmt.sbprintf(&b, "%d\x00%d\x00", int(request.new_window), int(request.reuse_window))
 	for p in paths do fmt.sbprintf(&b, "%s\x00%d\x00%d\x00", p.path, p.line, p.column)
-	return os_instance_claim(user_data, strings.to_string(b), proc(message: string) {
+	return strings.to_string(b)
+}
+
+// Whether this process is the first; otherwise the first one has got the request.
+@(private)
+instance_claim :: proc(user_data: string, paths: []Open_Path, request: Open_Request) -> bool {
+	return os_instance_claim(user_data, instance_text(paths, request), proc(message: string) {
 		// On a thread of its own
 		copied := sh_new(string)
 		copied^ = sh_clone(message)
