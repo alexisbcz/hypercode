@@ -1,0 +1,8 @@
+* text=auto eol=lf
+*.odin linguist-language=Odin
+*_generated.odin linguist-generated
+*_data.odin linguist-generated
+*.png binary
+*.icns binary
+*.ttf binary
+*.bin binary

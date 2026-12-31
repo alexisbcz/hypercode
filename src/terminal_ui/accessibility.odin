@@ -1,0 +1,183 @@
+// Ported from xterm.js/src/browser/AccessibilityManager.ts (MIT)
+// Also vscode/src/vs/workbench/contrib/terminalContrib/accessibility/browser/bufferContentTracker.ts (MIT).
+// Text for screen readers: the content of the terminal, and new output as it arrives.
+package terminal_ui
+
+import "core:fmt"
+import "core:strings"
+import "core:time"
+import "hc:base"
+import "hc:dom"
+import "hc:terminal"
+
+@(private)
+Speech :: struct {
+	row:        [2]u64, // id of the row up to which output was read out
+	has_row:    bool,
+	column:     int,
+	quiet:      time.Tick, // of the last key: its echo is not output
+	typed:      bool,
+	delay:      base.Run_Once_Scheduler,
+	value:      string, // of aria-valuetext, owned
+}
+
+@(private = "file")
+MAX_ROWS_TO_READ :: 20
+
+// The text of the terminal for an accessibility bridge. Offsets are in UTF-16 units of `text`.
+Accessible_Content :: struct {
+	text:            string16,
+	line_starts:     []int, // of each row of the buffer
+	cursor:          int,
+	visible_start:   int, // what is on the screen
+	visible_end:     int,
+	selection_start: int,
+	selection_end:   int, // == selection_start: nothing is selected
+}
+
+@(private)
+speech_init :: proc(v: ^Terminal_View) {
+	dom.set_attribute(v.screen, "role", "textbox")
+	dom.set_attribute(v.screen, "aria-multiline", "true")
+	dom.set_attribute(v.screen, "aria-label", "Terminal")
+	dom.set_attribute(v.canvas, "aria-hidden", "true")
+	base.run_once_scheduler_init(&v.speech.delay, v, proc(data: rawptr) {read_out(cast(^Terminal_View)data)}, 1000)
+}
+
+@(private)
+speech_destroy :: proc(v: ^Terminal_View) {
+	speech_reset(v)
+	base.run_once_scheduler_destroy(&v.speech.delay)
+	delete(v.speech.value, v.allocator)
+}
+
+// The name that a screen reader says, for example "Terminal 1, zsh".
+view_set_accessible_name :: proc(v: ^Terminal_View, name: string) {dom.set_attribute(v.screen, "aria-label", name)}
+
+// Free with accessible_content_destroy. Reads the whole scrollback at once: call it on demand, not per frame.
+view_accessible_content :: proc(v: ^Terminal_View, allocator := context.allocator) -> (content: Accessible_Content) {
+	s := v.session
+	if s == nil do return
+	total := terminal.grid_total_rows(s)
+	units := make([dynamic]u16, allocator)
+	starts := make([]int, total + 1, allocator)
+	position := terminal.session_scroll_position(s)
+	cursor := terminal.grid_cursor(s)
+	r, _, has_selection := terminal.session_selection_range(s)
+	width :: proc(row: terminal.Row_Text, column: int) -> int {
+		end := clamp(column, 0, len(row.starts) - 1)
+		return len(base.string_to_utf16(row.text[:row.starts[end]], context.temp_allocator))
+	}
+	for y in 0 ..< total {
+		row, ok := terminal.grid_row_text(s, y)
+		if y > 0 && !(ok && row.wrapped) do append(&units, '\n')
+		starts[y] = len(units)
+		if !ok do continue
+		if y == cursor.y do content.cursor = starts[y] + width(row, cursor.x)
+		if has_selection && y == r.start.y do content.selection_start = starts[y] + width(row, min(r.start.x, row.content))
+		if has_selection && y == r.end.y do content.selection_end = starts[y] + width(row, min(r.end.x + 1, row.content))
+		end := row.content
+		if y == cursor.y do end = max(end, cursor.x)
+		append(&units, ..base.text_units(base.string_to_utf16(terminal.row_slice(row, 0, end, false), context.temp_allocator)))
+	}
+	starts[total] = len(units)
+	content.text, content.line_starts = string16(units[:]), starts
+	content.visible_start = starts[clamp(position.offset, 0, total)]
+	content.visible_end = starts[clamp(position.offset + position.rows, 0, total)]
+	return
+}
+
+accessible_content_destroy :: proc(content: ^Accessible_Content, allocator := context.allocator) {
+	delete(base.text_units(content.text), allocator)
+	delete(content.line_starts, allocator)
+	content^ = {}
+}
+
+// The visible text, for example for an accessible view. Owned by the caller.
+view_visible_text :: proc(v: ^Terminal_View, allocator := context.allocator) -> string {
+	if v.session == nil do return ""
+	position := terminal.session_scroll_position(v.session)
+	last := terminal.Position{v.session.cols - 1, position.offset + position.rows - 1}
+	return terminal.grid_range_text(v.session, {{0, position.offset}, last}, allocator)
+}
+
+@(private)
+speech_reset :: proc(v: ^Terminal_View) {
+	t := &v.speech
+	t.has_row, t.typed = false, false
+	base.run_once_scheduler_cancel(&t.delay)
+}
+
+@(private)
+speech_typed :: proc(v: ^Terminal_View) {
+	v.speech.quiet, v.speech.typed = time.tick_now(), true
+}
+
+@(private)
+speech_update :: proc(v: ^Terminal_View) {
+	t := &v.speech
+	if !v.settings.screen_reader {
+		if t.has_row do speech_reset(v)
+		return
+	}
+	if !t.has_row {
+		remember(v)
+		return
+	}
+	if !base.run_once_scheduler_is_scheduled(&t.delay) do base.run_once_scheduler_schedule(&t.delay)
+}
+
+@(private = "file")
+remember :: proc(v: ^Terminal_View) {
+	t := &v.speech
+	r := &v.renderer
+	t.has_row = r.cursor.y >= 0 && r.cursor.y < len(r.rows) && r.offset == terminal.grid_base_row(v.session)
+	if t.has_row do t.row, t.column = r.rows[r.cursor.y].id, r.cursor.x
+}
+
+// The buffer row that was read last; not found once it has left the screen.
+@(private = "file")
+last_row :: proc(v: ^Terminal_View) -> (y: int, ok: bool) {
+	for slot, i in v.renderer.rows do if slot.id == v.speech.row do return v.renderer.offset + i, true
+	return
+}
+
+@(private = "file")
+read_out :: proc(v: ^Terminal_View) {
+	t := &v.speech
+	s := v.session
+	if s == nil || !v.settings.screen_reader do return
+	context.allocator = v.allocator
+	visible := view_visible_text(v, context.temp_allocator)
+	if visible != t.value {
+		delete(t.value, v.allocator)
+		t.value = clone_text(visible, v.allocator)
+		dom.set_attribute(v.screen, "aria-valuetext", t.value)
+	}
+	if !t.has_row || terminal.grid_is_alternate(s) || !v.focused {
+		remember(v)
+		return
+	}
+	if v.renderer.offset != terminal.grid_base_row(s) do return // the user reads older output
+	from, ok := last_row(v)
+	column := t.column
+	cursor := terminal.Position{v.renderer.cursor.x, v.renderer.offset + v.renderer.cursor.y} // as drawn, like the ids of the rows
+	is_echo := t.typed && time.tick_since(t.quiet) < 2 * time.Second && ok && cursor.y == from
+	t.typed = false
+	remember(v)
+	if is_echo do return
+	if !ok || cursor.y - from > MAX_ROWS_TO_READ {
+		dom.announce(v.doc, "Too much output to announce, navigate to rows manually to read", true)
+		return
+	}
+	if cursor.y < from || cursor.y == from && cursor.x <= column do return
+	text := terminal.grid_range_text(s, {{column, from}, {max(cursor.x - 1, 0), cursor.y}}, context.temp_allocator)
+	text = strings.trim_space(text)
+	if text != "" do dom.announce(v.doc, text, true)
+}
+
+@(private)
+speech_command_finished :: proc(v: ^Terminal_View, c: ^terminal.Command) {
+	if !v.settings.screen_reader || !v.focused do return
+	if code, ok := c.exit_code.?; ok && code != 0 do dom.announce(v.doc, fmt.tprintf("Command failed, exit code %d", code))
+}
