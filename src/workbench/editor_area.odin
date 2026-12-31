@@ -360,6 +360,7 @@ area_remove_group :: proc(s: ^Editors, g: ^Editor_Group) {
 @(private = "file")
 groups_changed :: proc(s: ^Editors) {
 	keys := s.w.services.context_keys
+	dom.toggle_class(s.element, "several-groups", len(s.groups) > 1)
 	set_context(keys, "multipleEditorGroups", len(s.groups) > 1)
 	set_context(keys, "editorPartMultipleEditorGroups", len(s.groups) > 1)
 	area_layout(s)

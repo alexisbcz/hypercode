@@ -2,6 +2,7 @@
 // Behaviour follows vscode/src/vs/workbench/browser/parts/titlebar/{titlebarPart,windowTitle}.ts (MIT).
 package workbench
 
+import "core:math"
 import "core:strings"
 import "hc:base"
 import "hc:base_ui"
@@ -164,6 +165,12 @@ title_bar_layout :: proc(w: ^Workbench, width: f64) {
 	t := w.title_bar
 	zoom := window_zoom_factor(w)
 	controls := gfx.window_controls_rect(w.window)
+	when ODIN_OS == .Darwin do if controls.h > 0 {
+		// On the middle line of the title bar, as far from the side as from the top
+		top := math.floor((f32(title_bar_height(w) * zoom) - controls.h) / 2)
+		gfx.window_set_controls_position(w.window, gfx.Vec2{top + 1, top})
+		controls = gfx.window_controls_rect(w.window)
+	}
 	space := f64(controls.w) / zoom
 	if space > 0 do space += f64(controls.x) / zoom + 8 / zoom
 	if t.menus == nil do dom.style_set_px(t.left, .Min_Width, space)

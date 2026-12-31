@@ -20,6 +20,9 @@ AREA_CSS :: `
 }
 .editor-group-container.empty { opacity: 0.5; background-color: var(--vscode-editorGroup-emptyBackground, transparent); }
 .editor-group-container.empty.active { opacity: 1; }
+.part.editor .editor-group-container.empty:focus { outline: none; }
+.part.editor.several-groups .editor-group-container.empty.active:focus { outline: 1px solid var(--vscode-editorGroup-focusedEmptyBorder); outline-offset: -2px; }
+.editor-group-container.empty > .title { visibility: hidden; }
 .editor-group-container > .title { position: relative; flex: none; box-sizing: border-box; overflow: hidden; }
 .editor-group-container > .editor-container { position: relative; flex: none; width: 100%; overflow: hidden; }
 .editor-group-container > .monaco-progress-container { position: absolute; top: 0; left: 0; z-index: 12; }
