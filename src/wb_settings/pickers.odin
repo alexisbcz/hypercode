@@ -24,6 +24,8 @@ Choosing :: struct {
 	window: int,
 	data:   rawptr,
 	done:   proc(data: rawptr, w: ^wb.Workbench, chosen: []int, ok: bool),
+	arena:  ^Answer_Arena,
+	items:  []^platform_ui.Quick_Pick_Item,
 	told:   bool,
 }
 
@@ -31,17 +33,17 @@ Choosing :: struct {
 // then). The strings are borrowed for the call.
 @(private)
 choose_from :: proc(w: ^wb.Workbench, choices: []Choice, options: Choice_Options, data: rawptr, done: proc(data: rawptr, w: ^wb.Workbench, chosen: []int, ok: bool)) {
-	c := new_clone(Choosing{window = w.id, data = data, done = done}, heap())
-	a := context.temp_allocator
-	list := make([]platform_ui.Quick_Pick_Item, len(choices), a)
+	c := new_clone(Choosing{window = w.id, data = data, done = done, arena = answer_arena_create()}, heap())
+	a := answer_arena_allocator(c.arena)
+	c.items = make([]^platform_ui.Quick_Pick_Item, len(choices), a)
 	for choice, i in choices {
-		list[i] = {
+		c.items[i] = new_clone(platform_ui.Quick_Pick_Item{
 			type = .Separator if choice.is_group else .Item, id = strings.clone(wb.sh_int(i), a), ignore_icons = true, picked = choice.picked,
 			label = base.string_to_utf16(choice.label, a), description = base.string_to_utf16(choice.description, a), detail = base.string_to_utf16(choice.detail, a),
 			data = rawptr(uintptr(i)),
-		}
+		}, a)
 	}
-	items := platform_ui.quick_pick_items_promise(list)
+	items := base.promise_resolved(c.items)
 	defer base.promise_release(items)
 	p := platform_ui.quick_input_service_pick(w.ui.quick_input, items, {
 		title = options.title, placeholder = options.placeholder, can_pick_many = options.many, match_on_description = true, match_on_detail = true,
@@ -58,6 +60,7 @@ choose_from :: proc(w: ^wb.Workbench, choices: []Choice, options: Choice_Options
 	}, proc(data: rawptr) {
 		c := (^Choosing)(data)
 		if !c.told do c.done(c.data, wb.application_get_window(c.window), nil, false)
+		answer_arena_destroy(c.arena)
 		free(c, heap())
 	})
 }

@@ -123,6 +123,7 @@ Choosing :: struct {
 	window: int,
 	data:   rawptr,
 	done:   proc(data: rawptr, w: ^wb.Workbench, chosen: int),
+	arena:  runtime.Arena,
 	told:   bool,
 }
 
@@ -130,13 +131,14 @@ Choosing :: struct {
 @(private)
 choose :: proc(w: ^wb.Workbench, title, placeholder: string, choices: []Choice, data: rawptr, done: proc(data: rawptr, w: ^wb.Workbench, chosen: int)) {
 	c := new_clone(Choosing{window = w.id, data = data, done = done}, heap())
-	a := context.temp_allocator
-	list := make([]platform_ui.Quick_Pick_Item, len(choices), a)
-	for choice, i in choices do list[i] = {
+	c.arena.backing_allocator = heap()
+	a := runtime.arena_allocator(&c.arena)
+	list := make([]^platform_ui.Quick_Pick_Item, len(choices), a)
+	for choice, i in choices do list[i] = new_clone(platform_ui.Quick_Pick_Item {
 		type = .Separator if choice.is_group else .Item, id = strings.clone(wb.sh_int(i), a), ignore_icons = true,
 		label = base.string_to_utf16(choice.label, a), description = base.string_to_utf16(choice.description, a), data = rawptr(uintptr(i)),
-	}
-	items := platform_ui.quick_pick_items_promise(list)
+	}, a)
+	items := base.promise_resolved(list)
 	defer base.promise_release(items)
 	p := platform_ui.quick_input_service_pick(w.ui.quick_input, items, {title = title, placeholder = placeholder, match_on_description = true, sort_by_label = false})
 	defer base.promise_release(p)
@@ -148,6 +150,7 @@ choose :: proc(w: ^wb.Workbench, title, placeholder: string, choices: []Choice, 
 	}, proc(data: rawptr) {
 		c := (^Choosing)(data)
 		if !c.told do c.done(c.data, wb.application_get_window(c.window), -1)
+		runtime.arena_destroy(&c.arena)
 		free(c, heap())
 	})
 }

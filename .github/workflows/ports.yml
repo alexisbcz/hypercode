@@ -1,0 +1,232 @@
+# Linux and Windows: type check and build of the app; on Windows also the self-tests, and the app driven by real input. Logs and pictures are
+# artifacts.
+name: ports
+
+on:
+  push:
+    branches: [ports]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ports-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  ODIN_RELEASE: dev-2026-09
+  ODIN_LINUX_SHA256: 167c3e1d7056419dad2e04bb3bd98715b7ff286d4c125f3c5a5ee337c6254283
+  ODIN_WINDOWS_SHA256: 8ed8abd95b82e0af1eb7e86cb75f380fd8bde104947721817b35929f5fc19388
+  ZIG_VERSION: 0.17.1
+  ZIG_LINUX_SHA256: 3581863e3cbcfd0fce0efc682ce7e9e93da96668a977791d356a26d2a7e9b17a
+  ZIG_WINDOWS_SHA256: b03f477a1943673e02aca0f570e8030dffd536ce1f45cbc4d3326ec31159562e
+  GHOSTTY_COMMIT: 96e0008d8cd84f4e7ee15378ac2d2d8a2036ec9d
+
+jobs:
+  windows-types:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      # Checksums and #load want the files as they are
+      - run: git config --global core.autocrlf false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/windows-tools
+
+      - name: Type check
+        run: scripts/check.sh 2>&1 | tee logs/check.txt
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: windows-types
+          path: logs
+          retention-days: 7
+
+  windows-gfx:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      # Checksums and #load want the files as they are
+      - run: git config --global core.autocrlf false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/windows-tools
+
+      - name: Build
+        run: odin build scripts/windows_gfx_test -collection:hc=src -debug -out:build/windows/gfx_test.exe 2>&1 | tee logs/gfx_test_build.txt
+
+      - name: Self-test
+        if: ${{ !cancelled() }}
+        timeout-minutes: 5
+        run: build/windows/gfx_test.exe logs/frame.png logs/window.png 2>&1 | tee logs/gfx_test.txt
+
+      - name: Self-test without a graphics card
+        if: ${{ !cancelled() }}
+        timeout-minutes: 5
+        env:
+          HYPERCODE_SOFTWARE_RENDERING: "1"
+        run: build/windows/gfx_test.exe logs/frame_software.png logs/window_software.png 2>&1 | tee logs/gfx_test_software.txt
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: windows-gfx
+          path: logs
+          retention-days: 7
+
+  windows-system:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      # Checksums and #load want the files as they are
+      - run: git config --global core.autocrlf false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/windows-tools
+      - uses: ./.github/actions/windows-ghostty
+
+      # Links libghostty-vt, for the shell integration
+      - name: Build
+        run: odin build scripts/windows_sys_test -collection:hc=src -debug -out:build/windows/sys_test.exe 2>&1 | tee logs/sys_test_build.txt
+
+      - name: Self-test
+        timeout-minutes: 7
+        run: build/windows/sys_test.exe 2>&1 | tee logs/sys_test.txt
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: windows-system
+          path: logs
+          retention-days: 7
+
+  windows-app:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      # Checksums and #load want the files as they are
+      - run: git config --global core.autocrlf false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/windows-tools
+      - uses: ./.github/actions/windows-ghostty
+
+      - name: Build for debugging
+        shell: pwsh
+        run: |
+          ./scripts/build_windows.ps1 debug -NoCheck 2>&1 | Tee-Object -FilePath logs/build_debug.txt
+          exit $LASTEXITCODE
+
+      - name: Build the driver
+        run: odin build scripts/windows_app_test -collection:hc=src -debug -out:build/windows/app_test.exe 2>&1 | tee logs/app_test_build.txt
+
+      - name: Drive the app
+        timeout-minutes: 10
+        run: build/windows/app_test.exe build/windows/debug/Hypercode.exe logs/debug 2>&1 | tee logs/app_debug.txt
+
+      - name: Release build
+        if: ${{ !cancelled() }}
+        shell: pwsh
+        run: |
+          ./scripts/build_windows.ps1 release -NoCheck 2>&1 | Tee-Object -FilePath logs/build_release.txt
+          exit $LASTEXITCODE
+
+      - name: Drive the release build
+        if: ${{ !cancelled() }}
+        timeout-minutes: 10
+        run: build/windows/app_test.exe build/windows/Hypercode.exe logs/release look edit terminal close 2>&1 | tee logs/app_release.txt
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: windows-app
+          path: logs
+          retention-days: 7
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: windows-program
+          path: build/windows/Hypercode.exe
+          retention-days: 7
+
+  linux:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Libraries
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -qy --no-install-recommends clang lld llvm pkg-config rsync libsdl3-dev libfreetype-dev libharfbuzz-dev libfontconfig-dev libgl-dev libcurl4-openssl-dev
+
+      - name: Odin and Zig
+        run: |
+          mkdir -p "$RUNNER_TEMP/tools/odin" "$RUNNER_TEMP/tools/zig" logs && cd "$RUNNER_TEMP/tools"
+          curl -fsSL --retry 3 -o odin.tar.gz "https://github.com/odin-lang/Odin/releases/download/$ODIN_RELEASE/odin-linux-amd64-$ODIN_RELEASE.tar.gz"
+          curl -fsSL --retry 3 -o zig.tar.xz "https://ziglang.org/download/$ZIG_VERSION/zig-x86_64-linux-$ZIG_VERSION.tar.xz"
+          echo "$ODIN_LINUX_SHA256  odin.tar.gz" | sha256sum -c -
+          echo "$ZIG_LINUX_SHA256  zig.tar.xz" | sha256sum -c -
+          tar -xzf odin.tar.gz -C odin --strip-components=1
+          tar -xJf zig.tar.xz -C zig --strip-components=1
+          echo "$PWD/odin" >> "$GITHUB_PATH"
+          echo "$PWD/zig" >> "$GITHUB_PATH"
+
+      - name: Versions
+        run: |
+          odin version
+          zig version
+
+      - name: Type check
+        run: scripts/check.sh 2>&1 | tee logs/check.txt
+
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        id: ghostty
+        with:
+          path: build/ghostty-linux_amd64
+          key: linux-ghostty-${{ env.GHOSTTY_COMMIT }}-${{ env.ZIG_VERSION }}-${{ hashFiles('scripts/build_ghostty.sh') }}
+
+      - name: Ghostty
+        if: ${{ !cancelled() && steps.ghostty.outputs.cache-hit != 'true' }}
+        run: |
+          mkdir -p upstream/ghostty && cd upstream/ghostty
+          git init -q
+          git fetch -q --depth 1 https://github.com/ghostty-org/ghostty "$GHOSTTY_COMMIT"
+          git -c advice.detachedHead=false checkout -q FETCH_HEAD
+          [ "$(git rev-parse HEAD)" = "$GHOSTTY_COMMIT" ]
+
+      - name: libghostty-vt
+        if: ${{ !cancelled() && steps.ghostty.outputs.cache-hit != 'true' }}
+        run: TARGET=linux_amd64 scripts/build_ghostty.sh 2>&1 | tee logs/ghostty.txt
+
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: ${{ success() && steps.ghostty.outputs.cache-hit != 'true' }}
+        with:
+          path: build/ghostty-linux_amd64
+          key: ${{ steps.ghostty.outputs.cache-primary-key }}
+
+      - name: Build the app
+        if: ${{ !cancelled() }}
+        run: scripts/build_linux.sh release --no-check 2>&1 | tee logs/build.txt
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: linux
+          path: |
+            logs
+            build/linux
+          retention-days: 7

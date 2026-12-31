@@ -1,0 +1,40 @@
+name: Odin and Zig on Windows
+description: Downloads both, checks their checksums and puts them on the PATH. Needs the variables of ports.yml.
+runs:
+  using: composite
+  steps:
+    - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      id: cache
+      with:
+        path: ${{ runner.temp }}/tools
+        key: windows-tools-${{ env.ODIN_WINDOWS_SHA256 }}-${{ env.ZIG_WINDOWS_SHA256 }}
+
+    - if: steps.cache.outputs.cache-hit != 'true'
+      shell: bash
+      run: |
+        mkdir -p "$RUNNER_TEMP/tools" && cd "$RUNNER_TEMP/tools"
+        curl -fsSL --retry 3 -o odin.zip "https://github.com/odin-lang/Odin/releases/download/$ODIN_RELEASE/odin-windows-amd64-$ODIN_RELEASE.zip"
+        curl -fsSL --retry 3 -o zig.zip "https://ziglang.org/download/$ZIG_VERSION/zig-x86_64-windows-$ZIG_VERSION.zip"
+        echo "$ODIN_WINDOWS_SHA256 *odin.zip" | sha256sum -c -
+        echo "$ZIG_WINDOWS_SHA256 *zig.zip" | sha256sum -c -
+        7z x -y -oodin odin.zip > /dev/null
+        7z x -y -ozig zig.zip > /dev/null
+        rm odin.zip zig.zip
+
+    - if: steps.cache.outputs.cache-hit != 'true'
+      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ${{ runner.temp }}/tools
+        key: ${{ steps.cache.outputs.cache-primary-key }}
+
+    - shell: bash
+      run: |
+        cd "$RUNNER_TEMP/tools"
+        cygpath -w "$(dirname "$(find "$PWD/odin" -name odin.exe | head -n 1)")" >> "$GITHUB_PATH"
+        cygpath -w "$(dirname "$(find "$PWD/zig" -name zig.exe | head -n 1)")" >> "$GITHUB_PATH"
+
+    - shell: bash
+      run: |
+        odin version
+        zig version
+        mkdir -p logs build/windows
