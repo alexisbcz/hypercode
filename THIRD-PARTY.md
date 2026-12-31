@@ -19,4 +19,4 @@ The code from Pierre and Microsoft was changed: it was translated from TypeScrip
 
 The clones of these projects that the scripts read (`upstream/`) aren't in this repository.
 
-The icon and the banner are our own drawings, made by [assets/app/icon.py](assets/app/icon.py) and [scripts/gen/banner](scripts/gen/banner/banner.odin). Names of other products belong to their owners.
+The icon and the banner are our own drawings, in [assets/app/Hypercode.icon](assets/app/Hypercode.icon) and [scripts/gen/banner](scripts/gen/banner/banner.odin). Names of other products belong to their owners.

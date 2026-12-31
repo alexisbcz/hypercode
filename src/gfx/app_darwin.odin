@@ -147,6 +147,18 @@ will_quit :: proc() {
 	if call != nil do call(app.handlers.data)
 }
 
+// The icon in the Dock for a program that runs outside of an .app; one inside keeps the icon of its bundle, which follows the look of the
+// system. `image` is a file of any type that the system reads. After app_init.
+app_set_fallback_icon :: proc(image: []u8) {
+	autorelease_pool()
+	if send(id, send(id, class("NSBundle"), "mainBundle"), "bundleIdentifier") != nil do return
+	data := send(id, class("NSData"), "dataWithBytes:length:", rawptr(raw_data(image)), uint(len(image)))
+	icon := send(id, send(id, class("NSImage"), "alloc"), "initWithData:", data)
+	if icon == nil do return
+	send(nil, app.ns, "setApplicationIconImage:", icon)
+	send(nil, icon, "release")
+}
+
 // Ends app_run without asking on_should_quit. Main thread.
 app_quit :: proc() {
 	app.quitting = true

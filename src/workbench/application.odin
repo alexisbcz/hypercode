@@ -98,6 +98,7 @@ application_run :: proc(options: Application_Options) -> bool {
 		paths_destroy(paths)
 		return false
 	}
+	gfx.app_set_fallback_icon(#load("../../assets/app/Hypercode.icns"))
 	base.main_queue_init(nil, proc(_: rawptr) {gfx.app_post(nil, proc(_: rawptr) {base.main_queue_drain()})})
 	app := sh_new(Application)
 	the_application = app

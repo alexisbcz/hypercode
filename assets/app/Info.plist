@@ -10,6 +10,8 @@
 	<string>Hypercode</string>
 	<key>CFBundleIconFile</key>
 	<string>Hypercode</string>
+	<key>CFBundleIconName</key>
+	<string>Hypercode</string>
 	<key>CFBundleIdentifier</key>
 	<string>dev.hypercode.app</string>
 	<key>CFBundleInfoDictionaryVersion</key>

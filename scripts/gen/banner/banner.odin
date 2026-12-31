@@ -74,7 +74,7 @@ capsule :: proc(p, a, b: V3, r: f32) -> f32 {
 	return linalg.length(pa - ba * clamp(linalg.dot(pa, ba) / linalg.dot(ba, ba), 0, 1)) - r
 }
 
-// The measures are those of assets/app/icon.py
+// Slimmer than the icon in assets/app/Hypercode.icon
 distance :: proc(p: V3) -> (d: f32, bar: bool) {
 	posts := min(capsule(p, {-170, -200, 0}, {-170, 200, 0}, 50), capsule(p, {170, -200, 0}, {170, 200, 0}, 50))
 	slant := capsule(p, {-64, -62, 0}, {64, 62, 0}, 42)
