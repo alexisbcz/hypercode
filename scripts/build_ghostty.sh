@@ -57,7 +57,11 @@ lib_version=$(sed -n 's/^ *\(pub \)\{0,1\}const lib_version = "\([^"]*\)".*/\2/p
 [ -n "$lib_version" ] || die "cannot read lib_version from build.zig"
 
 mkdir -p "$source" "$cache"
-rsync -a --delete --exclude .git --exclude .zig-cache --exclude zig-out --exclude zig-pkg "$upstream/" "$source/"
+if command -v rsync >/dev/null 2>&1; then
+	rsync -a --delete --exclude .git --exclude .zig-cache --exclude zig-out --exclude zig-pkg "$upstream/" "$source/"
+else # Git for Windows has none
+	rm -rf "$source" && mkdir -p "$source" && cp -R "$upstream/." "$source" && rm -rf "$source/.git" "$source/.zig-cache" "$source/zig-out" "$source/zig-pkg"
+fi
 
 # Before the long part
 if [ "${target%%_*}" = linux ]; then

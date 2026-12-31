@@ -21,14 +21,6 @@ runs:
     - if: steps.cache.outputs.cache-hit != 'true'
       shell: bash
       run: |
-        # The script copies the sources with rsync, which Git for Windows lacks. Here the target is always new
-        if ! command -v rsync > /dev/null; then
-          mkdir -p "$RUNNER_TEMP/shim"
-          printf '%s\n' '#!/bin/sh' 'while [ $# -gt 2 ]; do shift; done' 'rm -rf "$2" && mkdir -p "$2" && cp -R "$1." "$2" && rm -rf "$2/.git"' > "$RUNNER_TEMP/shim/rsync"
-          chmod +x "$RUNNER_TEMP/shim/rsync"
-          shim=$(cygpath -u "$RUNNER_TEMP")/shim
-          export PATH="$shim:$PATH"
-        fi
         TARGET=windows_amd64 scripts/build_ghostty.sh 2>&1 | tee logs/ghostty.txt
 
     - if: steps.cache.outputs.cache-hit != 'true'
