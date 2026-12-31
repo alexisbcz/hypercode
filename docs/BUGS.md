@@ -16,10 +16,16 @@ Fixed:
 
 Tried with scripted input on 2026-12-31 and working: typing, completion, undo/redo, save, folding, split editors, find, replace, several
 cursors, palette, quick open, search, terminal (split, vim, kill), git diff/stage/commit, new file/folder, themes, settings, shortcuts.
+- [x] Shortcuts in native menus were written as text ("Cut [⌘X]") on keyboards other than US ones: menus now use the character of the key
+      (`menu_accelerator` in `src/base_ui/native_menu.odin`, also for the menu bar). Shift with punctuation stays text, as in VS Code.
+- [x] Quick open showed a general icon for every file.
+
+Not a bug: the word at the cursor is highlighted as soon as a file opens. VS Code does the same when the text gets the focus.
+
+Tried with scripted input on 2026-12-31, second round, and working: quit, forced kill and reload with unsaved files (all text comes back, the files stay
+untouched), closing a window with Save, Don't Save and Cancel, a second window, a build task, a light theme, a file of 300,000 lines (edit, find),
+a folder of 50,000 files (quick open, search). Scrolling `text_model.odin` in a release build: 4.3 ms per frame on the CPU, 3 of 400 frames over
+8.3 ms (120 Hz). Jumping 50 lines per frame: 4.5 ms, but 25 of 60 frames over 8.3 ms, 16.8 ms at worst. The work of the GPU is not in it.
 
 Open:
-- [ ] The word at the cursor is highlighted as soon as a file opens.
-- [ ] Quick open shows a general file icon for README.md; the explorer shows the Markdown one.
-- [ ] The native context menu writes shortcuts as text: "Cut [⌘X]".
-- [ ] Not tried yet: a debug session, language servers, tasks, dragging, several windows, closing with unsaved files, restart, large
-      files and folders, IME, VoiceOver, scrolling speed.
+- [ ] Not tried yet: a debug session, language servers, dragging, IME, VoiceOver.

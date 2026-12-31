@@ -2,6 +2,7 @@
 package platform_ui
 
 import "hc:base"
+import "hc:dom"
 import "hc:base_ui"
 
 // #region Items
@@ -39,6 +40,7 @@ Quick_Pick_Item :: struct {
 	icon_classes:   []string, // of the label
 	icon_path:      Maybe(Quick_Icon_Path),
 	icon_class:     string, // of the icon in front of the label
+	draw_icon:      proc(item: ^Quick_Pick_Item, el: ^dom.Element), // instead: fills the empty element of 16 pixels in front of the label
 	icon_color:     string, // id of a theme color for the icon of an item without the focus
 	highlights:     Quick_Pick_Highlights, // until the list is filtered
 	buttons:        []^Quick_Input_Button,

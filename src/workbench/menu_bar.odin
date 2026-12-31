@@ -5,6 +5,7 @@ package workbench
 import "core:fmt"
 import "core:strings"
 import "hc:base"
+import "hc:base_ui"
 import "hc:gfx"
 import "hc:platform"
 
@@ -198,7 +199,7 @@ command_item :: proc(m: ^Menu_Bar, services: ^platform.Services, id, title: stri
 	item := gfx.Menu_Item{id = len(m.entries), title = title}
 	keybinding, found := platform.keybinding_service_lookup_keybinding(services.keybindings, id).?
 	if !found do return item
-	if key, mods, ok := native_key(keybinding); ok do item.key, item.mods = key, mods
+	if key, mods, ok := base_ui.menu_accelerator(&keybinding); ok do item.key, item.mods = key, mods
 	else if label, has_label := keybinding.get_label(keybinding.data, context.temp_allocator).?; has_label {
 		// Two chords, or a key that the system has no name for
 		item.title = joined(title, " [", label, "]")
@@ -246,36 +247,6 @@ without_mnemonic :: proc(label: string) -> string {
 		else do strings.write_byte(&b, label[i])
 	}
 	return strings.to_string(b)
-}
-
-// The key as the DOM names it, from "shift+meta+LeftArrow". Only for a single chord.
-@(private = "file")
-native_key :: proc(keybinding: base.Resolved_Keybinding) -> (key: string, mods: gfx.Modifiers, ok: bool) {
-	chords := keybinding.get_dispatch_chords(keybinding.data, context.temp_allocator)
-	if len(chords) != 1 do return
-	rest := chords[0].? or_return
-	for {
-		switch {
-		case strings.has_prefix(rest, "ctrl+"): mods += {.Ctrl}; rest = rest[5:]
-		case strings.has_prefix(rest, "shift+"): mods += {.Shift}; rest = rest[6:]
-		case strings.has_prefix(rest, "alt+"): mods += {.Alt}; rest = rest[4:]
-		case strings.has_prefix(rest, "meta+"): mods += {.Meta}; rest = rest[5:]
-		case:
-			switch rest {
-			case "": return
-			case "LeftArrow": key = "ArrowLeft"
-			case "RightArrow": key = "ArrowRight"
-			case "UpArrow": key = "ArrowUp"
-			case "DownArrow": key = "ArrowDown"
-			case "Enter", "Tab", "Escape", "Backspace", "Delete", "Home", "End", "PageUp", "PageDown", "Space": key = rest
-			case:
-				if len(rest) == 1 do key = strings.to_lower(rest, context.temp_allocator)
-				else if rest[0] == 'F' && len(rest) <= 3 do key = rest
-				else do return
-			}
-			return key, mods, true
-		}
-	}
 }
 
 @(private = "file")

@@ -238,7 +238,12 @@ render_item :: proc(data, element: rawptr, index: int, template_data: rawptr, _:
 	set_attr(r.entry, "data-quick-input-id", item.id)
 	ensure_checkbox(r, e)
 
-	if path, ok := item.icon_path.?; ok {
+	dom.clear_children(r.icon)
+	if item.draw_icon != nil {
+		dom.style_remove(r.icon, .Background_Image)
+		dom.set_class_name(r.icon, "quick-input-list-icon")
+		item.draw_icon(item, r.icon)
+	} else if path, ok := item.icon_path.?; ok {
 		uri := path.dark
 		if light, has_light := path.light.?; has_light && !platform.is_dark(platform.theme_service_get_color_theme(l.services.theme).type) do uri = light
 		dom.set_class_name(r.icon, "quick-input-list-icon")
@@ -290,6 +295,7 @@ render_separator :: proc(data, element: rawptr, index: int, template_data: rawpt
 	unbind(r)
 	r.element, e.row = e, r
 	dom.toggle_class(r.entry, "focus-inside", e.focus_inside != {})
+	dom.clear_children(r.icon)
 	dom.style_remove(r.icon, .Background_Image)
 	dom.set_class_name(r.icon, "")
 	dom.add_class(r.entry, "quick-input-list-separator-as-item")

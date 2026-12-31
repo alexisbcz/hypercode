@@ -9,6 +9,7 @@ import "core:os"
 import "core:slice"
 import "core:strings"
 import "hc:base"
+import "hc:dom"
 import contrib "hc:editor_contrib"
 import "hc:platform"
 import pui "hc:platform_ui"
@@ -224,7 +225,11 @@ file_pick_create :: proc(a: ^Pick_Arena, w: ^wb.Workbench, uri: base.Uri, label,
 	p.window, p.is_history = w.id, is_history
 	p.resource = base.uri_clone(uri, h)
 	p.label, p.description = clone16(label, h), clone16(description, h)
-	p.icon_class, p.ignore_icons = "codicon codicon-file", true
+	p.ignore_icons = true
+	p.draw_icon = proc(item: ^pui.Quick_Pick_Item, el: ^dom.Element) {
+		p := (^File_Pick)(item)
+		if w := wb.application_get_window(p.window); w != nil do file_icon_draw(el, w, p.resource.? or_else {})
+	}
 	below := opens_below(w)
 	p.buttons = file_buttons[below][:]
 	if is_history {

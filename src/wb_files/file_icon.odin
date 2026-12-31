@@ -44,6 +44,20 @@ file_icon_set :: proc(v: ^File_Icon, w: ^wb.Workbench, uri: base.Uri) {
 	dom.canvas_commit(v.canvas)
 }
 
+// Fills an empty element once; nothing needs to stay.
+@(private)
+file_icon_draw :: proc(parent: ^dom.Element, w: ^wb.Workbench, uri: base.Uri) {
+	info := wb.application_icon_theme()
+	if !info.built_in && !info.has_file_icons do return
+	el := wb.sh_append(parent, "file-icon", "canvas" if info.built_in else "span")
+	dom.set_attribute(el, "aria-hidden", "true")
+	dom.style_set(el, .Width, "16px")
+	dom.style_set(el, .Height, "16px")
+	dom.style_set(el, .Flex_Shrink, "0")
+	if info.built_in do dom.canvas_set_painter(el, ec.get_file_icon(w.editor_services.models, w.editor_services.languages, uri), paint_icon)
+	else do themed_icon_show(el, w, uri, .File, false)
+}
+
 // The icon of the installed theme, or nothing.
 @(private)
 themed_icon_show :: proc(el: ^dom.Element, w: ^wb.Workbench, uri: base.Uri, kind: wb.File_Icon_Kind, expanded: bool) {
@@ -57,11 +71,14 @@ themed_icon_show :: proc(el: ^dom.Element, w: ^wb.Workbench, uri: base.Uri, kind
 shapes: map[^icons.Icon]^icons.Icon_Shape // as many as there are icons
 
 @(private = "file")
-paint :: proc(data: rawptr, c: ^dom.Canvas_Context) {
-	v := (^File_Icon)(data)
+paint :: proc(data: rawptr, c: ^dom.Canvas_Context) {paint_icon((^File_Icon)(data).icon, c)}
+
+@(private = "file")
+paint_icon :: proc(data: rawptr, c: ^dom.Canvas_Context) {
+	icon := (^icons.File_Icon)(data)
 	style := c.el.style
-	if v.icon == nil || style == nil do return
-	drawing := icons.icon_get(v.icon.icon)
+	if icon == nil || style == nil do return
+	drawing := icons.icon_get(icon.icon)
 	if drawing == nil do return
 	if shapes.allocator.procedure == nil do shapes.allocator = heap()
 	shape, known := shapes[drawing]
@@ -73,7 +90,7 @@ paint :: proc(data: rawptr, c: ^dom.Canvas_Context) {
 	dark := style.scheme_dark && (!style.scheme_light || c.el.doc.dark)
 	append(c.out, gfx.Cmd_Push_Transform{{1, 0, 0, 1, c.x, c.y}})
 	for path in shape.paths {
-		append(c.out, gfx.Cmd_Path{points = path.points, contours = path.contours, color = gfx.Color(icons.file_icon_path_color(v.icon, path, dark)), even_odd = path.even_odd})
+		append(c.out, gfx.Cmd_Path{points = path.points, contours = path.contours, color = gfx.Color(icons.file_icon_path_color(icon, path, dark)), even_odd = path.even_odd})
 	}
 	append(c.out, gfx.Cmd_Pop_Transform{})
 }

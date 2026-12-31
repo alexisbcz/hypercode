@@ -210,39 +210,35 @@ create_item :: proc(s: ^Native_Menu_Session, entry: ^base.Action) -> gfx.Menu_It
 }
 
 // getElectronMenuAccelerator: only a single chord of a key that a menu can show. The key is a DOM key name in temp or static memory.
-@(private = "file")
+// Menus match characters, so a key that depends on the keyboard layout counts as what it types there: Cmd+X is "[KeyX]" to the dispatcher.
 menu_accelerator :: proc(keybinding: ^base.Resolved_Keybinding) -> (key: string, mods: gfx.Modifiers, ok: bool) {
-	chords := keybinding.get_dispatch_chords(keybinding.data, context.temp_allocator)
-	if len(chords) != 1 do return
-	rest := chords[0].? or_return
-	prefixes: for {
-		switch {
-		case strings.has_prefix(rest, "ctrl+"):
-			mods += {.Ctrl}
-			rest = rest[len("ctrl+"):]
-		case strings.has_prefix(rest, "shift+"):
-			mods += {.Shift}
-			rest = rest[len("shift+"):]
-		case strings.has_prefix(rest, "alt+"):
-			mods += {.Alt}
-			rest = rest[len("alt+"):]
-		case strings.has_prefix(rest, "meta+"):
-			mods += {.Meta}
-			rest = rest[len("meta+"):]
-		case: break prefixes
-		}
-	}
+	chords := keybinding.get_chords(keybinding.data, context.temp_allocator)
+	dispatch := keybinding.get_dispatch_chords(keybinding.data, context.temp_allocator)
+	if len(chords) != 1 || len(dispatch) != 1 do return
+	chord := chords[0]
+	rest := dispatch[0].? or_return
+	if chord.ctrl_key do mods += {.Ctrl}
+	if chord.shift_key do mods += {.Shift}
+	if chord.alt_key do mods += {.Alt}
+	if chord.meta_key do mods += {.Meta}
+	for prefix in ([4]string{"ctrl+", "shift+", "alt+", "meta+"}) do rest = strings.trim_prefix(rest, prefix)
 	switch rest {
 	case "UpArrow": return "ArrowUp", mods, true
 	case "DownArrow": return "ArrowDown", mods, true
 	case "LeftArrow": return "ArrowLeft", mods, true
 	case "RightArrow": return "ArrowRight", mods, true
-	case "Space": return " ", mods, true
-	case "Enter", "Escape", "Tab", "Backspace", "Delete", "Home", "End", "PageUp", "PageDown": return rest, mods, true
+	case "Enter", "Escape", "Tab", "Backspace", "Delete", "Home", "End", "PageUp", "PageDown", "Space": return rest, mods, true
 	}
-	if len(rest) == 1 do return strings.to_lower(rest, context.temp_allocator), mods, true
+	is_scan_code := len(rest) > 1
+	if is_scan_code {
+		if rest[0] == '[' do rest = chord.key_label.? or_else ""
+	}
 	if (len(rest) == 2 || len(rest) == 3) && rest[0] == 'F' && rest[1] >= '1' && rest[1] <= '9' do return rest, mods, true
-	return "", {}, false
+	if len(rest) != 1 || rest[0] <= ' ' || rest[0] > '~' do return "", {}, false
+	letter := rest[0] >= 'a' && rest[0] <= 'z' || rest[0] >= 'A' && rest[0] <= 'Z'
+	// AppKit can take Shift with punctuation for the character without Shift
+	if is_scan_code && chord.shift_key && !letter do return "", {}, false
+	return strings.to_lower(rest, context.temp_allocator), mods, true
 }
 
 @(private = "file")

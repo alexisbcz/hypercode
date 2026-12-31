@@ -86,9 +86,8 @@ It comes to 34 packages and about 500,000 lines of Odin, tables of data included
 
 It's early. The basics work, and we use scripted input to check them. Not there yet:
 
-- **Don't trust it with work you can't lose.** Closing with unsaved files and restarting haven't been tested.
-- **Language servers, debugging and tasks** are written but untested.
-- **Speed hasn't been measured**, and neither have very large files and folders.
+- **It's young.** Unsaved work came back after quitting, a crash and a reload in our tests, but keep your work in Git.
+- **Language servers and debugging** are written but untested.
 - **It hasn't had a security review.** Don't open folders you don't trust.
 - **VS Code extensions** are next. Today you can install themes from a `.vsix` file, and nothing else.
 - **Windows and Linux** come later. The code is split for it, but only macOS exists today.
