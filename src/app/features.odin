@@ -2,8 +2,11 @@ package app
 
 import "hc:base"
 import "hc:dap"
+import "hc:ext_host"
 import "hc:pty"
 import "hc:wb_debug"
+import "hc:wb_ext_host"
+import "hc:wb_extensions"
 import "hc:wb_files"
 import "hc:wb_language"
 import "hc:wb_scm"
@@ -20,6 +23,9 @@ register_features :: proc() {
 	wb_files.set_open_in_terminal({open = open_in_terminals})
 	wb_debug.set_hooks({run_in_terminal = run_in_terminal, run_task = run_task})
 
+	wb_ext_host.register_ext_host()
+	wb_extensions.register_extensions()
+	join_extensions()
 	wb_files.register_files()
 	wb_search.register_search()
 	wb_scm.register_scm()
@@ -28,6 +34,39 @@ register_features :: proc() {
 	wb_debug.register_debug()
 	wb_settings.register_settings()
 	register_licenses()
+}
+
+// ---- The code of the installed extensions
+
+@(private = "file")
+join_extensions :: proc() {
+	_ = base.subscribe(&wb_extensions.on_did_change_enabled, nil, proc(_: rawptr, _: struct{}) {pass_extensions()})
+	pass_extensions()
+	wb_extensions.set_host_hooks({
+		status        = host_status,
+		has_command   = proc(_: rawptr, _, _: string) -> bool {return true}, // many have keybindings for commands that they do not declare
+		on_did_change = &wb_ext_host.on_did_change_state,
+	})
+}
+
+@(private = "file")
+pass_extensions :: proc() {
+	paths := wb_extensions.enabled_extension_folders(context.temp_allocator)
+	folders := make([]ext_host.Extension_Folder, len(paths), context.temp_allocator)
+	for path, i in paths do folders[i].path = path
+	wb_ext_host.set_extension_folders(folders)
+}
+
+@(private = "file")
+host_status :: proc(_: rawptr, w: ^wb.Workbench, _: string) -> wb_extensions.Host_Status {
+	state, failure, message := wb_ext_host.window_host_state(w)
+	switch state {
+	case .Stopped, .Stopping: return {.Inactive, ""}
+	case .Starting: return {.Starting, ""}
+	case .Running: return {.Running, ""}
+	case .Failed: return {.No_Node if failure == .No_Node else .Failed, message}
+	}
+	return {}
 }
 
 // ---- What source control says about a file, for the explorer and the open editors

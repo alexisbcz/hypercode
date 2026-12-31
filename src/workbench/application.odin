@@ -26,6 +26,7 @@ Application_Paths :: struct {
 	backups:     string, // a folder for the contents of unsaved files
 	untitled:    string, // a folder with one folder per workspace that was never saved
 	themes:      string, // a folder for the themes that the user installs; see docs/WORKBENCH.md
+	extensions:  string, // the folder of the installed VS Code extensions; see docs/EXTENSIONS.md
 }
 
 Application :: struct {

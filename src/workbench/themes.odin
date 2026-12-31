@@ -62,7 +62,7 @@ theme_manager_create :: proc(app: ^Application) -> ^Theme_Manager {
 	assert(err == nil, "The default themes are missing")
 	t.catalog = catalog
 	t.lists.allocator, t.known.allocator, t.failed.allocator, t.reported.allocator, t.messages.allocator = sh_heap(), sh_heap(), sh_heap(), sh_heap(), sh_heap()
-	theme_list_set(t, theme_list_read(app.paths.themes))
+	theme_list_set(t, theme_list_read(app.paths.themes, application_extension_contributions().theme_folders))
 	t.resolver = theming.theme_resolver_create({fallback_loader = installed_theme_loader()}, sh_heap())
 	theming.theme_collection_register_into(&t.catalog.collection, t.resolver)
 	appearance := gfx.app_appearance()
@@ -420,6 +420,9 @@ theme_choose :: proc(w: ^Workbench, scheme: Maybe(theming.Color_Scheme) = nil, f
 	}))
 	platform_ui.quick_input_show(c.picker)
 }
+
+// The colours of this theme from now on, whatever the system says.
+theme_use :: proc(w: ^Workbench, name: string) {choose(w, name, nil)}
 
 // Writes the setting that decides: with a theme that follows the system, the one for the scheme of the chosen theme.
 @(private = "file")

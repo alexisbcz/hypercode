@@ -74,6 +74,7 @@ snippets_create :: proc(w: ^wb.Workbench) -> ^Snippets {
 	base.store_add(&s.store, base.subscribe(&w.services.configuration.on_did_change_configuration, s, proc(data: rawptr, e: ^platform.Configuration_Change_Event) {
 		if wb.sh_affects(e, SNIPPET_ACTIONS_SETTING) do update_actions((^Snippets)(data))
 	}))
+	base.store_add(&s.store, base.subscribe(&wb.application_on_did_change_extension_contributions, s, proc(data: rawptr, _: struct{}) {reload_soon((^Snippets)(data))}))
 	s.actions = {data = s, display_name = "Snippets", provide_code_actions = provide_snippet_actions}
 	update_actions(s)
 	load(s)
@@ -126,18 +127,23 @@ load :: proc(s: ^Snippets) {
 		window, generation: int,
 	}
 	list := snippet_folders(w)
-	folders := new([]Snippet_Folder, heap())
-	folders^ = make([]Snippet_Folder, len(list), heap())
-	for f, i in list do folders[i] = {strings.clone(f.path, heap()), f.source}
-	p := base.promise_from_job(folders, proc(data: rawptr, _: ^base.Job) -> (^Raw_Snippets, base.Error) {
-		folders := (^[]Snippet_Folder)(data)^
-		_ = os.make_directory(folders[0].path) // only the folder of the user, so that it can be watched
-		return raw_snippets_read(folders), nil
+	Places :: struct {
+		folders:    []Snippet_Folder,
+		extensions: []wb.Extension_Snippets,
+	}
+	places := new(Places, heap())
+	places.folders = make([]Snippet_Folder, len(list), heap())
+	for f, i in list do places.folders[i] = {strings.clone(f.path, heap()), f.source}
+	places.extensions = wb.application_extension_contributions().snippets
+	p := base.promise_from_job(places, proc(data: rawptr, _: ^base.Job) -> (^Raw_Snippets, base.Error) {
+		places := (^Places)(data)
+		_ = os.make_directory(places.folders[0].path) // only the folder of the user, so that it can be watched
+		return raw_snippets_read(places.folders, places.extensions), nil
 	}, proc(data: rawptr) {
-		folders := (^[]Snippet_Folder)(data)
-		for f in folders^ do delete(f.path, heap())
-		delete(folders^, heap())
-		free(folders, heap())
+		places := (^Places)(data)
+		for f in places.folders do delete(f.path, heap())
+		delete(places.folders, heap())
+		free(places, heap())
 	})
 	defer base.promise_release(p)
 	_ = base.promise_then(p, new_clone(Load{s.window, s.generation}, heap()), proc(data: rawptr, raw: ^Raw_Snippets, _: base.Error) {

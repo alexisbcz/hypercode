@@ -141,6 +141,9 @@ File icons: `application_icon_theme()` says which theme is in use. With `built_i
 `themed_icon_apply(el, icon)` shows it in an empty element that has the size of an icon; false or nil = no icon. Hide the arrows of a tree if
 `hides_explorer_arrows`. Do all of it again on `application().themes.on_did_change_icons`.
 
+Extensions hand their themes and snippets on with `application_set_extension_contributions` (`extension_data.odin`): folders and files, already
+checked by `wb_extensions`. `theme_use(w, name)` makes a colour theme the current one, whatever the system's appearance is.
+
 ## Trust
 
 An untrusted folder must not run anything. `workspace_is_trusted(w)`; `w.trust.management.on_did_change_trust`; `workspace_request_trust(w, why) ->

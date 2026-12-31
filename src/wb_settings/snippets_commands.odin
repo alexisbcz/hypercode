@@ -45,7 +45,7 @@ pick_and_insert :: proc(w: ^wb.Workbench, s: ^Snippets, editor: ^eb.Code_Editor,
 	rows := make([dynamic]^Snippet, heap())
 	for x, i in list {
 		if i == 0 || list[i - 1].source != x.source {
-			append(&choices, Choice{label = "User Snippets" if x.source == .User else "Workspace Snippets", is_group = true})
+			append(&choices, Choice{label = "User Snippets" if x.source == .User else "Workspace Snippets" if x.source == .Workspace else "Extension Snippets", is_group = true})
 			append(&rows, nil)
 		}
 		append(&choices, Choice{label = to8(x.prefix) if len(x.prefix) > 0 else x.name, description = x.name if len(x.prefix) > 0 else "", detail = x.description if x.description != "" else to8(x.body)})
@@ -197,7 +197,7 @@ configure :: proc(_: rawptr, w: ^wb.Workbench, _: []any) -> ^base.Promise(base.J
 
 	seen := make(map[string]bool, context.temp_allocator)
 	files := make([dynamic]^Snippet_File, context.temp_allocator)
-	if s := snippets_of(w.id); s != nil && s.set != nil do for &f in s.set.files do append(&files, &f)
+	if s := snippets_of(w.id); s != nil && s.set != nil do for &f in s.set.files do if f.source != .Extension do append(&files, &f)
 	Order :: struct {
 		active: string,
 	}

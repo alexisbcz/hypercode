@@ -2,7 +2,7 @@
 
 <p align="center">
   <b>The editor you know, without the browser inside.</b><br>
-  A VS Code-like editor for macOS, written in <a href="https://odin-lang.org">Odin</a>. No Electron, no web view, no JavaScript.
+  A VS Code-like editor for macOS, written in <a href="https://odin-lang.org">Odin</a>. No Electron, no web view.
 </p>
 
 <p align="center">
@@ -41,6 +41,7 @@
 - **Search.** Quick open, command palette, and find and replace across files.
 - **Highlighting without grammars.** Hand-written lexers ported from [Pierre Highlights](https://github.com/pierrecomputer/pierre), for more than 150 languages.
 - **Language servers and debuggers.** Clients for LSP and DAP are in. Tried so far with [clangd and lldb](#good-to-know).
+- **VS Code extensions, a first part.** Install from [Open VSX](https://open-vsx.org). Themes, icons, snippets and languages work natively; code runs in your own Node.js. [What works](#good-to-know).
 - **Your habits.** The same shortcuts, `settings.json` and `keybindings.json` format, and themes in VS Code's format.
 
 ## Build it
@@ -80,7 +81,7 @@ Monaco's view code expects a browser, so there is a small one underneath: `dom`,
 base → gfx → dom → base_ui → platform → editor_common → editor_browser → editor_contrib → workbench → wb_* → app
 ```
 
-It comes to 34 packages and about 500,000 lines of Odin, tables of data included. One library per job: [what was chosen, and what was dropped](docs/LIBRARIES.md).
+It comes to 38 packages and about 515,000 lines of Odin, tables of data included. The only JavaScript is VS Code's extension host, and it runs only if you install an extension with code. One library per job: [what was chosen, and what was dropped](docs/LIBRARIES.md).
 
 ## Good to know
 
@@ -89,7 +90,7 @@ It's early. The basics work, and we use scripted input to check them. Not there 
 - **It's young.** Unsaved work came back after quitting, a crash and a reload in our tests, but keep your work in Git.
 - **Language servers and debugging** work with clangd and lldb-dap. Others are untested.
 - **It hasn't had a security review.** Don't open folders you don't trust.
-- **VS Code extensions** are next. Today you can install themes from a `.vsix` file, and nothing else.
+- **VS Code extensions** with code need Node.js 22.15 or newer. Vim and Sort Lines work. Extensions that add completions, hovers, side bar views, web pages, debuggers or source control don't yet: [the list](docs/gaps/wb_ext_host.md).
 - **Windows and Linux** come later. The code is split for it, but only macOS exists today.
 - **VoiceOver** can't read the editor yet.
 

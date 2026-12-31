@@ -504,6 +504,7 @@ Settings_Query :: struct {
 	ids:        [dynamic]string,
 	features:   [dynamic]string,
 	tags:       [dynamic]string,
+	extensions: [dynamic]string, // ids
 }
 
 TRUST_TAG :: "requireTrustedWorkspace"
@@ -514,6 +515,7 @@ parse_settings_query :: proc(text: string) -> (q: Settings_Query) {
 	q.ids.allocator = context.temp_allocator
 	q.features.allocator = context.temp_allocator
 	q.tags.allocator = context.temp_allocator
+	q.extensions.allocator = context.temp_allocator
 	words := make([dynamic]string, context.temp_allocator)
 	rest := strings.trim_space(text)
 	for rest != "" {
@@ -533,6 +535,7 @@ parse_settings_query :: proc(text: string) -> (q: Settings_Query) {
 		else if v, ok := value(word, "@lang:"); ok do q.language = v
 		else if v2, ok2 := value(word, "@id:"); ok2 do append_list(&q.ids, v2)
 		else if v3, ok3 := value(word, "@feature:"); ok3 do append_list(&q.features, v3)
+		else if v5, ok5 := value(word, "@ext:"); ok5 do append_list(&q.extensions, v5)
 		else if v4, ok4 := value(word, "@tag:"); ok4 {
 			if v4 == TRUST_TAG do q.untrusted = true
 			else do append_list(&q.tags, v4)
@@ -636,6 +639,11 @@ filter_setting :: proc(w: ^wb.Workbench, item: ^Setting_Item, q: Settings_Query,
 		for feature in q.features do for g in m.groups do if id := strings.to_lower(g.id, context.temp_allocator); id == feature || strings.has_suffix(id, joined("/", feature)) || strings.has_prefix(id, joined(feature, "/")) {
 			if slice.contains(g.items, item) do found = true
 		}
+		if !found do return false
+	}
+	if len(q.extensions) > 0 {
+		found := false
+		for id in q.extensions do if strings.equal_fold(item.schema.source.id, id) do found = true
 		if !found do return false
 	}
 	for tag in q.tags {

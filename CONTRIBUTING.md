@@ -32,6 +32,7 @@ Each folder in `src/` is one package, and packages only import the ones below th
 | `editor_common`, `editor_browser`, `editor_contrib`, `editor_lsp` | The editor: model, view, features, language servers |
 | `highlights`, `diffs`, `patches`, `trees`, `words`, `theming` | Pierre's libraries |
 | `terminal`, `terminal_ui`, `ghostty`, `pty` | The terminal |
+| `extensions`, `ext_host` | Installing VS Code extensions, and talking to the Node process that runs them |
 | `workbench`, `wb_*`, `app` | The shell, one package per feature, and the program |
 
 [docs/WORKBENCH.md](docs/WORKBENCH.md) shows how to add a feature.

@@ -30,6 +30,12 @@ Tried with scripted input on 2026-12-31, second round, and working: quit, forced
 untouched), closing a window with Save, Don't Save and Cancel, a second window, a build task, a light theme, a file of 300,000 lines (edit, find),
 a folder of 50,000 files (quick open, search). Scrolling `text_model.odin` in a release build: 4.3 ms per frame on the CPU, 3 of 400 frames over
 8.3 ms (120 Hz). Jumping 50 lines per frame: 4.5 ms, but 25 of 60 frames over 8.3 ms, 16.8 ms at worst. The work of the GPU is not in it.
+- [x] Nothing could replace a command: the oldest registration won, not the newest (`linked_list_first` in `src/base/linked_list.odin`).
+- [x] Every diff editor crashed the app (`diff_clear` in `src/workbench/editor_panes.odin`).
+- [x] Registering a language after the start crashed (`src/editor_common/languages_registry.odin`).
+
+Extensions from Open VSX, tried on 2026-12-31: Vim (motions, `dd`, insert, Escape), Sort Lines and Dracula work, also after a restart. Better Comments
+runs but colours nothing. In a folder that is not trusted no code of an extension runs.
 
 Third round, same day, and working: clangd (problems, hover, completion, inlay hints), lldb-dap (breakpoint, variables, call stack, step, continue).
 All scripted tests also end with a normal quit while freed memory is overwritten (`MallocScribble=1 MallocPreScribble=1`), which shows most uses

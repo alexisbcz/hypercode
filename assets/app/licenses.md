@@ -10,11 +10,19 @@ The text model, cursors, view, editor features, widgets, keybindings, settings, 
 - Source: <https://github.com/microsoft/vscode>
 - Revision: `19d8695c78`
 
+## Visual Studio Code: extension host
+
+The script that runs extensions in Node.js, bundled from its sources with the packages it uses.
+
+- License: MIT and others, [text 2](#text-2)
+- Source: <https://github.com/microsoft/vscode>
+- Revision: `19d8695c78`
+
 ## Monaco Editor: language definitions and language server client
 
 Language configurations as data; the language server client is a port.
 
-- License: MIT, [text 2](#text-2)
+- License: MIT, [text 3](#text-3)
 - Source: <https://github.com/microsoft/monaco-editor>
 - Revision: `0418f2436e`
 
@@ -22,14 +30,14 @@ Language configurations as data; the language server client is a port.
 
 The icon font of the user interface, by Microsoft, version 0.0.46-62, unchanged.
 
-- License: CC BY 4.0, [text 3](#text-3)
+- License: CC BY 4.0, [text 4](#text-4)
 - Source: <https://github.com/microsoft/vscode-codicons>
 
 ## Pierre: diffs, trees, path-store, patches, highlights, words, theming
 
 Diff view, file trees, patches, syntax highlighting, Markdown and theme handling, translated to Odin and changed on the way.
 
-- License: Apache 2.0, [text 4](#text-4), [text 5](#text-5), [text 6](#text-6), [text 7](#text-7), [text 8](#text-8)
+- License: Apache 2.0, [text 5](#text-5), [text 6](#text-6), [text 7](#text-7), [text 8](#text-8), [text 9](#text-9)
 - Source: <https://github.com/pierrecomputer/pierre>
 - Revision: `c31665f425`
 
@@ -37,7 +45,7 @@ Diff view, file trees, patches, syntax highlighting, Markdown and theme handling
 
 The color themes.
 
-- License: MIT, Apache 2.0, [text 9](#text-9), [text 4](#text-4), [text 10](#text-10)
+- License: MIT, Apache 2.0, [text 10](#text-10), [text 5](#text-5), [text 11](#text-11)
 - Source: <https://github.com/pierrecomputer/theme>
 - Revision: `71693332d2`
 
@@ -45,7 +53,7 @@ The color themes.
 
 Icons of the diff view and the file tree, converted to a binary table.
 
-- License: Apache 2.0, [text 11](#text-11)
+- License: Apache 2.0, [text 12](#text-12)
 - Source: <https://github.com/pierrecomputer/icons>
 - Revision: `aae3cf5344`
 
@@ -53,7 +61,7 @@ Icons of the diff view and the file tree, converted to a binary table.
 
 The file icons, converted to a binary table.
 
-- License: MIT, [text 9](#text-9)
+- License: MIT, [text 10](#text-10)
 - Source: <https://github.com/pierrecomputer/vscode-icons>
 - Revision: `ef79f2398e`
 
@@ -61,7 +69,7 @@ The file icons, converted to a binary table.
 
 The terminal emulation, linked as a library.
 
-- License: MIT, [text 12](#text-12)
+- License: MIT, [text 13](#text-13)
 - Source: <https://github.com/ghostty-org/ghostty>
 - Revision: `96e0008d8c`
 
@@ -69,14 +77,14 @@ The terminal emulation, linked as a library.
 
 Unicode tables inside of libghostty-vt. Its UTF-8 decoder, like the one of Ghostty, follows the work of Bjoern Hoehrmann (MIT).
 
-- License: MIT, Unicode 3.0, [text 13](#text-13)
+- License: MIT, Unicode 3.0, [text 14](#text-14)
 - Source: <https://github.com/jacobsandlund/uucode>
 
 ## xterm.js
 
 Search, drawing and accessibility of the terminal view follow it.
 
-- License: MIT, [text 14](#text-14)
+- License: MIT, [text 15](#text-15)
 - Source: <https://github.com/xtermjs/xterm.js>
 - Revision: `196f7bca6f`
 
@@ -84,7 +92,7 @@ Search, drawing and accessibility of the terminal view follow it.
 
 The rules that match theme colors to tokens.
 
-- License: MIT, [text 15](#text-15)
+- License: MIT, [text 16](#text-16)
 - Source: <https://github.com/microsoft/vscode-textmate>
 - Revision: `e4d81fe49c`
 
@@ -92,7 +100,7 @@ The rules that match theme colors to tokens.
 
 The normalization of color themes.
 
-- License: MIT, [text 16](#text-16)
+- License: MIT, [text 17](#text-17)
 - Source: <https://github.com/shikijs/shiki>
 - Revision: `9a780d0659`
 
@@ -100,7 +108,7 @@ The normalization of color themes.
 
 Unicode property tables for regular expressions, converted.
 
-- License: BSD 2-Clause, [text 17](#text-17)
+- License: BSD 2-Clause, [text 18](#text-18)
 - Source: <https://github.com/kkos/oniguruma>
 - Revision: `f95747b462`
 
@@ -108,7 +116,7 @@ Unicode property tables for regular expressions, converted.
 
 Case mapping, categories, widths and decompositions, converted to tables.
 
-- License: Unicode 3.0, [text 18](#text-18)
+- License: Unicode 3.0, [text 19](#text-19)
 - Source: <https://www.unicode.org/ucd/>
 
 # License Texts
@@ -143,6 +151,120 @@ SOFTWARE.
 
 ## Text 2
 
+From `assets/ext_host/licenses.txt`.
+
+````text
+====================================================================================================
+Visual Studio Code
+====================================================================================================
+
+MIT License
+
+Copyright (c) 2015 - present Microsoft Corporation
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+====================================================================================================
+minimist 1.2.8
+====================================================================================================
+
+This software is released under the MIT license:
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of
+this software and associated documentation files (the "Software"), to deal in
+the Software without restriction, including without limitation the rights to
+use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of
+the Software, and to permit persons to whom the Software is furnished to do so,
+subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS
+FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER
+IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
+CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+====================================================================================================
+marked.js 14.0.0
+====================================================================================================
+
+/**
+ * marked v14.0.0 - a markdown parser
+ * Copyright (c) 2011-2024, Christopher Jeffrey. (MIT Licensed)
+ * https://github.com/markedjs/marked
+ */
+
+Copyright (c) 2011-2014, Christopher Jeffrey (https://github.com/chjj/)
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+
+====================================================================================================
+semver.js 5.5.0
+====================================================================================================
+
+/**
+ * Semver UMD module
+ * Copyright (c) Isaac Z. Schlueter and Contributors
+ * https://github.com/npm/node-semver
+ */
+
+semver 5.5.0 - The ISC License
+https://github.com/npm/node-semver
+
+The ISC License
+
+Copyright (c) Isaac Z. Schlueter and Contributors
+
+Permission to use, copy, modify, and/or distribute this software for any
+purpose with or without fee is hereby granted, provided that the above
+copyright notice and this permission notice appear in all copies.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
+ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
+ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR
+IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+````
+
+## Text 3
+
 From `monaco-editor/LICENSE.txt`.
 
 ````text
@@ -169,7 +291,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ````
 
-## Text 3
+## Text 4
 
 From `assets/codicons/LICENSE`.
 
@@ -575,7 +697,7 @@ Creative Commons may be contacted at creativecommons.org.
 Git Logo by [Jason Long](https://bsky.app/profile/jasonlong.me) is licensed under the [Creative Commons Attribution 3.0 Unported License](https://creativecommons.org/licenses/by/3.0/).
 ````
 
-## Text 4
+## Text 5
 
 From `pierre/LICENSE.md`.
 
@@ -771,7 +893,7 @@ CONDITIONS OF ANY KIND, either express or implied. See the License for the
 specific language governing permissions and limitations under the License.
 ````
 
-## Text 5
+## Text 6
 
 From `pierre/packages/patches/NOTICE.md`.
 
@@ -816,7 +938,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
 ````
 
-## Text 6
+## Text 7
 
 From `pierre/packages/path-store/NOTICE.md`.
 
@@ -855,7 +977,7 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 ````
 
-## Text 7
+## Text 8
 
 From `pierre/packages/trees/NOTICE.md`.
 
@@ -921,7 +1043,7 @@ IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
 CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ````
 
-## Text 8
+## Text 9
 
 From `pierre/packages/words/NOTICE.md`.
 
@@ -960,7 +1082,7 @@ lists a license for each of its top-level directories, and it does not list
 `proposals/`. `simd.md` is used only as benchmark input.
 ````
 
-## Text 9
+## Text 10
 
 From `pierre-theme/LICENSE`.
 
@@ -988,7 +1110,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ````
 
-## Text 10
+## Text 11
 
 From `pierre/packages/theme/NOTICE.md`.
 
@@ -1027,7 +1149,7 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 ````
 
-## Text 11
+## Text 12
 
 From `pierre-icons/LICENSE`.
 
@@ -1223,7 +1345,7 @@ CONDITIONS OF ANY KIND, either express or implied. See the License for the
 specific language governing permissions and limitations under the License.
 ````
 
-## Text 12
+## Text 13
 
 From `ghostty/LICENSE`.
 
@@ -1251,7 +1373,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ````
 
-## Text 13
+## Text 14
 
 From `uucode: LICENSE.md`.
 
@@ -1288,7 +1410,7 @@ See [./licenses](./licenses) for licenses of code being used in the repo:
 * [LICENSE_unicode](./licenses/LICENSE_unicode)
 ````
 
-## Text 14
+## Text 15
 
 From `xterm.js/LICENSE`.
 
@@ -1316,7 +1438,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ````
 
-## Text 15
+## Text 16
 
 From `vscode-textmate/LICENSE.md`.
 
@@ -1344,7 +1466,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ````
 
-## Text 16
+## Text 17
 
 From `shiki/LICENSE`.
 
@@ -1373,7 +1495,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ````
 
-## Text 17
+## Text 18
 
 From `oniguruma/COPYING`.
 
@@ -1406,7 +1528,7 @@ OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF
 SUCH DAMAGE.
 ````
 
-## Text 18
+## Text 19
 
 From `vscode/cli/ThirdPartyNotices.txt`.
 

@@ -149,7 +149,6 @@ offer_themes :: proc(w: ^wb.Workbench, folders: []string) {
 	Offer :: struct {
 		name:  string,
 		kind:  wb.Installed_Theme_Kind,
-		light: bool,
 	}
 	choices := make([dynamic]Choice, context.temp_allocator)
 	offers := make([dynamic]Offer, heap())
@@ -165,7 +164,7 @@ offer_themes :: proc(w: ^wb.Workbench, folders: []string) {
 				append(&offers, Offer{})
 			}
 			append(&choices, Choice{label = t.label, description = "light" if t.scheme == .Light else "dark" if t.scheme == .Dark else ""})
-			append(&offers, Offer{strings.clone(t.name, heap()), kind, t.scheme == .Light})
+			append(&offers, Offer{strings.clone(t.name, heap()), kind})
 		}
 	}
 	if len(choices) == 0 {
@@ -178,12 +177,8 @@ offer_themes :: proc(w: ^wb.Workbench, folders: []string) {
 		offers := (^[dynamic]Offer)(data)
 		if ok && len(chosen) > 0 {
 			o := offers[chosen[0]]
-			key := "workbench.iconTheme"
-			if o.kind == .Color {
-				key = "workbench.colorTheme"
-				if wb.sh_bool(w, "window.autoDetectColorScheme") do key = "workbench.preferredLightColorTheme" if o.light else "workbench.preferredDarkColorTheme"
-			}
-			if o.name != "" do wb.setting_update(w, key, o.name)
+			if o.name != "" && o.kind == .Color do wb.theme_use(w, o.name)
+			else if o.name != "" do wb.setting_update(w, "workbench.iconTheme", o.name)
 		}
 		for o in offers do delete(o.name, heap())
 		delete(offers^)

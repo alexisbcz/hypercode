@@ -372,7 +372,12 @@ Visit :: struct {
 	using scanner: Json_Scanner,
 	visitor:       ^Json_Visitor,
 	options:       Json_Parse_Options,
+	depth:         int,
 }
+
+// Deeper texts are refused with an error: a file from somewhere else must not use up the stack.
+@(private = "file")
+MAX_NESTING :: 256
 
 @(private = "file")
 Position_Callback :: proc(data: rawptr, offset, length: int)
@@ -489,6 +494,14 @@ visit_property :: proc(v: ^Visit) -> bool {
 // An object or an array: both have the same structure.
 @(private = "file")
 visit_container :: proc(v: ^Visit, is_object: bool) -> bool {
+	if v.depth >= MAX_NESTING {
+		visit_error(v, .Invalid_Symbol)
+		json_scanner_set_position(&v.scanner, len(v.scanner.text))
+		visit_scan(v)
+		return true
+	}
+	v.depth += 1
+	defer v.depth -= 1
 	close: Json_Syntax_Kind = .Close_Brace_Token if is_object else .Close_Bracket_Token
 	notify(v, v.visitor.on_object_begin if is_object else v.visitor.on_array_begin)
 	visit_scan(v) // consume open brace

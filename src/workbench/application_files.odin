@@ -21,9 +21,10 @@ application_paths :: proc() -> (p: Application_Paths) {
 	p.backups = in_data(p, "backups")
 	p.untitled = in_data(p, "untitled-workspaces")
 	p.themes = in_data(p, "themes")
+	p.extensions = in_data(p, "extensions")
 	// Others on this machine have no business in unsaved files
 	private_folder :: os.Permissions{.Read_User, .Write_User, .Execute_User}
-	for folder in ([?]string{p.user_data, joined(p.user_data, "/User"), p.workspaces, p.backups, p.untitled, p.themes}) {
+	for folder in ([?]string{p.user_data, joined(p.user_data, "/User"), p.workspaces, p.backups, p.untitled, p.themes, p.extensions}) {
 		if err := os.make_directory_all(folder, private_folder); err != nil && err != .Exist do fmt.eprintln("Cannot create", folder, err)
 	}
 	return

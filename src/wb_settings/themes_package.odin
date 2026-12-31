@@ -3,12 +3,10 @@
 // folder. No program or script of it is written or run. Written for Hypercode.
 package wb_settings
 
-import "core:fmt"
 import "core:os"
 import "core:strings"
-import "core:sync"
-import "core:time"
 import "hc:base"
+import "hc:extensions"
 import wb "hc:workbench"
 
 @(private = "file")
@@ -23,51 +21,26 @@ MAX_BYTES :: 256 * 1024 * 1024
 Package_Source :: struct {
 	folder:  string, // "" = the archive
 	archive: []u8,
-	entries: map[string]Zip_Entry, // by the path in the package
+	entries: map[string]extensions.Zip_Entry, // by the path in the package
 }
 
 @(private = "file")
 source_read :: proc(s: ^Package_Source, path: string) -> (data: []u8, problem: string) {
 	a := context.temp_allocator
-	if why := relative_path_problem(path); why != "" do return nil, joined("The file '", path, "' ", why, ".")
+	if why := extensions.relative_path_problem(path); why != "" do return nil, joined("The file '", path, "' ", why, ".")
 	if s.folder == "" {
 		e, ok := s.entries[path]
 		if !ok do return nil, joined("The file '", path, "' is missing.")
-		bytes, why := zip_read(s.archive, e, a)
+		bytes, why := extensions.zip_read(s.archive, e, a)
 		return bytes, joined("The file '", path, "' ", why, ".") if why != "" else ""
 	}
 	full := joined(s.folder, "/", path)
 	info, err := os.lstat(full, a)
 	if err != nil do return nil, joined("The file '", path, "' is missing.")
 	if info.type != .Regular do return nil, joined("'", path, "' is no plain file.")
-	if info.size > MAX_UNPACKED_FILE do return nil, joined("The file '", path, "' is too large.")
+	if info.size > extensions.MAX_UNPACKED_FILE do return nil, joined("The file '", path, "' is too large.")
 	bytes, read_err := os.read_entire_file(full, a)
 	return bytes, joined("The file '", path, "' cannot be read.") if read_err != nil else ""
-}
-
-// `path` as seen from the folder of `from`, from the root of the package. false when it leads out of it.
-@(private = "file")
-resolve_in_package :: proc(from, path: string) -> (out: string, ok: bool) {
-	text, _ := strings.replace_all(path, "\\", "/", context.temp_allocator)
-	if text == "" || text[0] == '/' || text[0] == '~' || strings.contains_rune(text, ':') do return
-	parts := make([dynamic]string, context.temp_allocator)
-	add :: proc(parts: ^[dynamic]string, text: string) -> bool {
-		rest := text
-		for part in strings.split_iterator(&rest, "/") {
-			switch part {
-			case "", ".":
-			case "..":
-				if len(parts) == 0 do return false
-				pop(parts)
-			case: append(parts, part)
-			}
-		}
-		return true
-	}
-	if slash := strings.last_index_byte(from, '/'); slash >= 0 && !add(&parts, from[:slash]) do return
-	if !add(&parts, text) || len(parts) == 0 do return
-	out = strings.join(parts[:], "/", context.temp_allocator)
-	return out, relative_path_problem(out) == ""
 }
 
 @(private = "file")
@@ -111,7 +84,7 @@ collect_color_theme :: proc(c: ^Collected, path: string, depth := 0) -> string {
 	for key in ([?]string{"colors", "tokenColors", "settings", "semanticTokenColors"}) do is_theme |= base.js_object_has(o, key)
 	if !is_theme do return joined("The file '", path, "' is no color theme.")
 	if include == "" do return ""
-	next, ok := resolve_in_package(path, include)
+	next, ok := extensions.resolve_in_package(path, include)
 	if !ok do return joined("'", path, "' includes a file outside of its folder.")
 	return collect_color_theme(c, next, depth + 1)
 }
@@ -127,7 +100,7 @@ collect_icon_theme :: proc(c: ^Collected, path: string) -> string {
 	// A picture that is missing only leaves a gap, a path that leads out of the package stops everything
 	take :: proc(c: ^Collected, from, path: string) -> string {
 		if path == "" do return ""
-		full, ok := resolve_in_package(from, path)
+		full, ok := extensions.resolve_in_package(from, path)
 		if !ok do return joined("'", from, "' names a file outside of the package: '", path, "'.")
 		if extension := strings.to_lower(base.path_extname(full), context.temp_allocator); !is_picture_or_font(extension) do return ""
 		_, why := collect(c, full)
@@ -180,34 +153,11 @@ result :: proc(name, folder, problem: string) -> Installed_Package {
 	return {strings.clone(name, heap()), strings.clone(folder, heap()), strings.clone(problem, heap())}
 }
 
-// A name for a folder or file: letters, digits, and "._-" inside.
-@(private = "file")
-plain_name :: proc(text: string) -> string {
-	b := strings.builder_make(context.temp_allocator)
-	for c in text {
-		switch c {
-		case 'a' ..= 'z', 'A' ..= 'Z', '0' ..= '9', '_', '-': strings.write_rune(&b, c)
-		case '.': if strings.builder_len(b) > 0 do strings.write_rune(&b, c)
-		case: strings.write_rune(&b, '-')
-		}
-		if strings.builder_len(b) >= 100 do break
-	}
-	return strings.trim_right(strings.to_string(b), ".")
-}
-
-@(private = "file")
-unique: u64
-
-@(private = "file")
-hidden_name :: proc(themes: string) -> string {
-	return fmt.tprintf("%s/.tmp-%x-%d", themes, time.to_unix_nanoseconds(time.now()), sync.atomic_add(&unique, 1))
-}
-
 // Writes the files into a new folder, and puts it in the place of `name` when all are there.
 @(private = "file")
 write_package :: proc(c: ^Collected, themes, name: string, manifest: string) -> string {
 	os.make_directory_all(themes)
-	target := hidden_name(themes)
+	target := extensions.hidden_name(themes)
 	if err := os.make_directory(target); err != nil do return "The themes folder cannot be written."
 	done := false
 	defer if !done do os.remove_all(target)
@@ -215,7 +165,7 @@ write_package :: proc(c: ^Collected, themes, name: string, manifest: string) -> 
 	for path, data in base.js_map_next(&c.files, &cursor) {
 		if path == "package.json" do continue
 		// Was tested before it was read; here it matters
-		if relative_path_problem(path) != "" do return joined("'", path, "' cannot be written.")
+		if extensions.relative_path_problem(path) != "" do return joined("'", path, "' cannot be written.")
 		if slash := strings.last_index_byte(path, '/'); slash >= 0 {
 			if err := os.make_directory_all(joined(target, "/", path[:slash])); err != nil && err != .Exist do return joined("'", path, "' cannot be written.")
 		}
@@ -228,7 +178,7 @@ write_package :: proc(c: ^Collected, themes, name: string, manifest: string) -> 
 	place := joined(themes, "/", name)
 	old := ""
 	if _, err := os.lstat(place, context.temp_allocator); err == nil {
-		old = hidden_name(themes)
+		old = extensions.hidden_name(themes)
 		if os.rename(place, old) != nil do return "The old version cannot be replaced."
 	}
 	if os.rename(target, place) != nil {
@@ -252,7 +202,7 @@ remove_other_versions :: proc(themes, id, keep: string) {
 		manifest, read_err := os.read_entire_file(joined(themes, "/", e.name, "/package.json"), context.temp_allocator)
 		if read_err != nil do continue
 		o := parse_object(manifest)
-		if o != nil && joined(plain_name(wb.sh_text(base.js_object_get(o, "publisher"))), ".", plain_name(wb.sh_text(base.js_object_get(o, "name")))) == id do os.remove_all(joined(themes, "/", e.name))
+		if o != nil && joined(extensions.plain_name(wb.sh_text(base.js_object_get(o, "publisher"))), ".", extensions.plain_name(wb.sh_text(base.js_object_get(o, "name")))) == id do os.remove_all(joined(themes, "/", e.name))
 	}
 }
 
@@ -272,7 +222,7 @@ install_package :: proc(s: ^Package_Source, themes, fallback_name: string) -> In
 	if short == "" do short = fallback_name
 	texts: ^base.Js_Object
 	if nls, why := source_read(s, "package.nls.json"); why == "" do texts = parse_object(nls)
-	title := translated(texts, wb.sh_text(base.js_object_get(o, "displayName")))
+	title := extensions.translated(texts, wb.sh_text(base.js_object_get(o, "displayName")))
 	if title == "" do title = short
 
 	a := context.temp_allocator
@@ -289,10 +239,10 @@ install_package :: proc(s: ^Package_Source, themes, fallback_name: string) -> In
 		out := base.js_array_create(a)
 		for v in list.items {
 			theme := v.(^base.Js_Object) or_continue
-			label := translated(texts, wb.sh_text(base.js_object_get(theme, "label")))
+			label := extensions.translated(texts, wb.sh_text(base.js_object_get(theme, "label")))
 			id := wb.sh_text(base.js_object_get(theme, "id"))
 			if label == "" do label = id
-			path, ok := resolve_in_package("", wb.sh_text(base.js_object_get(theme, "path")))
+			path, ok := extensions.resolve_in_package("", wb.sh_text(base.js_object_get(theme, "path")))
 			if !ok {
 				append(&problems, joined("The theme '", label, "' names a file outside of the package."))
 				continue
@@ -328,22 +278,12 @@ install_package :: proc(s: ^Package_Source, themes, fallback_name: string) -> In
 		base.js_map_set(&c.files, "LICENSE.txt", license)
 		break
 	}
-	id := joined(plain_name(publisher), ".", plain_name(short)) if plain_name(publisher) != "" else plain_name(short)
+	id := joined(extensions.plain_name(publisher), ".", extensions.plain_name(short)) if extensions.plain_name(publisher) != "" else extensions.plain_name(short)
 	if id == "" do id = "theme"
-	folder := joined(id, "-", plain_name(version)) if plain_name(version) != "" else id
+	folder := joined(id, "-", extensions.plain_name(version)) if extensions.plain_name(version) != "" else id
 	if why := write_package(&c, themes, folder, manifest_text(manifest)); why != "" do return result(title, "", why)
 	remove_other_versions(themes, id, folder)
 	return result(title, folder, notes)
-}
-
-@(private)
-translated :: proc(texts: ^base.Js_Object, text: string) -> string {
-	if texts == nil || len(text) < 3 || text[0] != '%' || text[len(text) - 1] != '%' do return text
-	#partial switch v in base.js_object_get(texts, text[1:len(text) - 1]) {
-	case string: return v
-	case ^base.Js_Object: if message := wb.sh_text(base.js_object_get(v, "message")); message != "" do return message
-	}
-	return text
 }
 
 // On a worker. A .vsix file.
@@ -352,17 +292,17 @@ install_archive :: proc(path, themes: string) -> Installed_Package {
 	name := base.path_basename(path)
 	info, err := os.stat(path, context.temp_allocator)
 	if err != nil || info.type != .Regular do return result(name, "", "The file cannot be read.")
-	if info.size > MAX_ARCHIVE do return result(name, "", "The file is too large.")
+	if info.size > extensions.MAX_ARCHIVE do return result(name, "", "The file is too large.")
 	bytes, read_err := os.read_entire_file(path, heap())
 	defer delete(bytes, heap())
 	if read_err != nil do return result(name, "", "The file cannot be read.")
-	entries, problem := zip_entries(bytes, context.temp_allocator)
+	entries, problem := extensions.zip_entries(bytes, context.temp_allocator)
 	if problem != "" do return result(name, "", problem)
 	s := Package_Source{archive = bytes}
 	s.entries.allocator = context.temp_allocator
 	for e in entries {
 		// One bad name, and nothing of the archive is used: no tool for making extensions writes such names
-		if why := relative_path_problem(strings.trim_suffix(e.name, "/")); why != "" do return result(name, "", joined("The archive is not safe: an entry ", why, "."))
+		if why := extensions.relative_path_problem(strings.trim_suffix(e.name, "/")); why != "" do return result(name, "", joined("The archive is not safe: an entry ", why, "."))
 		if e.is_link do return result(name, "", "The archive is not safe: it has links in it.")
 		if e.is_folder || !strings.has_prefix(e.name, "extension/") do continue
 		path_in := e.name[len("extension/"):]
@@ -389,12 +329,12 @@ install_theme_file :: proc(path, themes: string) -> Installed_Package {
 	c := Collected{source = &s}
 	base.js_map_init(&c.files, context.temp_allocator)
 	if why := collect_color_theme(&c, name); why != "" do return result(name, "", why)
-	id := plain_name(stem)
+	id := extensions.plain_name(stem)
 	if id == "" do id = "theme"
 	data := base.js_map_get(&c.files, name) or_else nil
 	if base.js_map_len(&c.files) == 1 {
 		extension := ".jsonc" if strings.has_suffix(name, ".jsonc") else ".json"
-		target := hidden_name(themes)
+		target := extensions.hidden_name(themes)
 		os.make_directory_all(themes)
 		if os.write_entire_file(target, data) != nil || os.rename(target, joined(themes, "/", id, extension)) != nil {
 			os.remove(target)
@@ -423,7 +363,7 @@ install_theme_file :: proc(path, themes: string) -> Installed_Package {
 @(private)
 theme_file_target :: proc(path, themes: string) -> string {
 	name := base.path_basename(path)
-	id := plain_name(name[:max(strings.last_index_byte(name, '.'), 0)])
+	id := extensions.plain_name(name[:max(strings.last_index_byte(name, '.'), 0)])
 	if id == "" do id = "theme"
 	for entry in ([?]string{joined(id, ".jsonc") if strings.has_suffix(name, ".jsonc") else joined(id, ".json"), id}) do if os.exists(joined(themes, "/", entry)) do return entry
 	return ""

@@ -25,6 +25,7 @@ Installed_Theme :: struct {
 	label:  string, // for people
 	path:   string, // of the theme file
 	folder: string, // its entry in the themes folder: a file, or a folder with a package.json
+	from_extension: bool, // `folder` is that of an installed extension instead
 	scheme: Maybe(theming.Color_Scheme), // of a colour theme; nil = unknown, because the file is broken
 }
 
@@ -60,11 +61,12 @@ Scan :: struct {
 	themes:   [dynamic]Installed_Theme,
 	problems: [dynamic]string,
 	built_in: []theming.Theme_Descriptor, // their strings are constants
+	in_extension: bool,
 }
 
-// Blocks. For a job, and once at startup.
+// Blocks. For a job, and once at startup. `extensions` are the folders of installed extensions.
 @(private)
-theme_list_read :: proc(folder: string) -> ^Theme_List {
+theme_list_read :: proc(folder: string, extensions: []string) -> ^Theme_List {
 	l := sh_new(Theme_List)
 	l.arena.backing_allocator = sh_heap()
 	s := Scan{list = l, a = runtime.arena_allocator(&l.arena)}
@@ -79,6 +81,8 @@ theme_list_read :: proc(folder: string) -> ^Theme_List {
 		if os.is_directory(path) do scan_package(&s, path, e.name) // follows links
 		else if strings.has_suffix(e.name, ".json") || strings.has_suffix(e.name, ".jsonc") do scan_file(&s, path, e.name)
 	}
+	s.in_extension = true
+	for path in extensions do scan_package(&s, path, base.path_basename(path))
 	l.themes, l.problems = s.themes[:], s.problems[:]
 	fill_schemas(&s)
 	return l
@@ -166,12 +170,13 @@ scan_package :: proc(s: ^Scan, path, name: string) {
 			if label == "" do label = id
 			if id == "" || file == "" do continue
 			full, _ := filepath.clean(joined(root, "/", file), a)
-			t := Installed_Theme{kind = kind, name = id, label = label, path = full, folder = name}
+			t := Installed_Theme{kind = kind, name = id, label = label, path = full, folder = name, from_extension = s.in_extension}
+			if s.in_extension && !strings.has_prefix(full, joined(root, "/")) do continue // an extension only has its own files
 			if kind == .Color {
 				base_theme := sh_text(base.js_object_get(o, "uiTheme"))
 				t.scheme = .Light if base_theme == "vs" || base_theme == "hc-light" else .Dark
 				if strings.has_suffix(strings.to_lower(file, a), ".tmtheme") {
-					append(&s.problems, joined_in(s.a, "The color theme '", label, "' is a TextMate file, which Hypercode cannot read."))
+					if !s.in_extension do append(&s.problems, joined_in(s.a, "The color theme '", label, "' is a TextMate file, which Hypercode cannot read."))
 					continue
 				}
 			}
@@ -325,12 +330,16 @@ application_reload_themes :: proc() -> ^base.Promise(struct{}) {
 	t.reload += 1
 	Reload :: struct {
 		folder:     string,
+		extensions: []string,
 		generation: int,
 		out:        ^base.Promise(struct{}),
 	}
 	r := sh_new(Reload)
-	r^ = {sh_clone(the_application.paths.themes), t.reload, base.promise_retain(out)}
-	read := base.promise_from_job(r, proc(data: rawptr, _: ^base.Job) -> (^Theme_List, base.Error) {return theme_list_read((^Reload)(data).folder), nil})
+	r^ = {sh_clone(the_application.paths.themes), application_extension_contributions().theme_folders, t.reload, base.promise_retain(out)}
+	read := base.promise_from_job(r, proc(data: rawptr, _: ^base.Job) -> (^Theme_List, base.Error) {
+		r := (^Reload)(data)
+		return theme_list_read(r.folder, r.extensions), nil
+	})
 	defer base.promise_release(read)
 	_ = sh_then(read, r, proc(data: rawptr, l: ^Theme_List, err: base.Error) {
 		r := (^Reload)(data)

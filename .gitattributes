@@ -6,3 +6,4 @@
 *.icns binary
 *.ttf binary
 *.bin binary
+assets/ext_host/extension_host.mjs linguist-generated -diff

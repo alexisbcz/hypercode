@@ -23,6 +23,9 @@ PARTS = [
      "The text model, cursors, view, editor features, widgets, keybindings, settings, menus and services are ports to Odin. The "
      "workbench, the Git, Markdown, search, terminal and debug features follow its behavior. The shell integration scripts of the "
      "terminal are copies.", "MIT", ["vscode/LICENSE.txt"]),
+    ("Visual Studio Code: extension host", "https://github.com/microsoft/vscode", "vscode",
+     "The script that runs extensions in Node.js, bundled from its sources with the packages it uses.", "MIT and others",
+     ["@assets/ext_host/licenses.txt"]),
     ("Monaco Editor: language definitions and language server client", "https://github.com/microsoft/monaco-editor", "monaco-editor",
      "Language configurations as data; the language server client is a port.", "MIT", ["monaco-editor/LICENSE.txt"]),
     ("Codicons", "https://github.com/microsoft/vscode-codicons", None,

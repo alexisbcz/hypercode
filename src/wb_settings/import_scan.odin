@@ -6,6 +6,7 @@ import "core:os"
 import "core:slice"
 import "core:strings"
 import "hc:base"
+import "hc:extensions"
 import wb "hc:workbench"
 
 @(private)
@@ -175,7 +176,7 @@ package_has :: proc(folder: string, names: []string) -> bool {
 	if manifest == nil do return false
 	for point in ([?]string{"themes", "iconThemes"}) do for v in themes_in(manifest, point) {
 		o := v.(^base.Js_Object) or_continue
-		if slice.contains(names, wb.sh_text(base.js_object_get(o, "id"))) || slice.contains(names, translated(texts, wb.sh_text(base.js_object_get(o, "label")))) do return true
+		if slice.contains(names, wb.sh_text(base.js_object_get(o, "id"))) || slice.contains(names, extensions.translated(texts, wb.sh_text(base.js_object_get(o, "label")))) do return true
 	}
 	return false
 }
@@ -199,7 +200,7 @@ theme_packages :: proc(folder: string, a := context.allocator) -> []Theme_Packag
 		if manifest == nil do continue
 		p := Theme_Package{colors = len(themes_in(manifest, "themes")), icons = len(themes_in(manifest, "iconThemes"))}
 		if p.colors + p.icons == 0 do continue
-		title := translated(texts, wb.sh_text(base.js_object_get(manifest, "displayName")))
+		title := extensions.translated(texts, wb.sh_text(base.js_object_get(manifest, "displayName")))
 		if title == "" do title = wb.sh_text(base.js_object_get(manifest, "name"))
 		p.title, p.folder = strings.clone(title if title != "" else e.name, a), strings.clone(path, a)
 		// Of several versions the one that was unpacked last

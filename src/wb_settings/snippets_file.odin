@@ -20,6 +20,7 @@ user_snippets_folder :: proc() -> string {return joined(wb.application().paths.u
 Snippet_Source :: enum u8 {
 	User,
 	Workspace,
+	Extension,
 }
 
 // Lives as long as its set.
@@ -48,6 +49,8 @@ Snippet_File :: struct {
 	source:    Snippet_Source,
 	is_global: bool, // *.code-snippets: the snippets name their languages
 	language:  string, // of the others
+	extension: string, // the name of the extension it is from
+	languages: []string, // that this extension names; empty = the snippets do it
 	snippets:  []Snippet,
 }
 
@@ -80,6 +83,7 @@ Raw_File :: struct {
 	path:   string,
 	source: Snippet_Source,
 	text:   string,
+	extension: wb.Extension_Snippets,
 }
 
 // The files with their texts, before they are parsed.
@@ -96,7 +100,7 @@ raw_snippets_destroy :: proc(raw: ^Raw_Snippets) {
 
 // For another thread. Folders and files that are not there or cannot be read are left out.
 @(private)
-raw_snippets_read :: proc(folders: []Snippet_Folder) -> ^Raw_Snippets {
+raw_snippets_read :: proc(folders: []Snippet_Folder, extensions: []wb.Extension_Snippets) -> ^Raw_Snippets {
 	arena := answer_arena_create()
 	a := answer_arena_allocator(arena)
 	raw := new(Raw_Snippets, a)
@@ -113,8 +117,14 @@ raw_snippets_read :: proc(folders: []Snippet_Folder) -> ^Raw_Snippets {
 			info, stat_err := os.stat(path, context.temp_allocator) // follows links
 			if stat_err != nil || info.type != .Regular || info.size > MAX_SNIPPET_FILE do continue
 			bytes, read_err := os.read_entire_file(path, a)
-			if read_err == nil do append(&files, Raw_File{path, folder.source, strip_bom(string(bytes))})
+			if read_err == nil do append(&files, Raw_File{path = path, source = folder.source, text = strip_bom(string(bytes))})
 		}
+	}
+	for x in extensions {
+		info, stat_err := os.stat(x.path, context.temp_allocator)
+		if stat_err != nil || info.type != .Regular || info.size > MAX_SNIPPET_FILE do continue
+		bytes, read_err := os.read_entire_file(x.path, a)
+		if read_err == nil do append(&files, Raw_File{path = x.path, source = .Extension, text = strip_bom(string(bytes)), extension = x})
 	}
 	raw.files = files[:]
 	return raw
@@ -130,7 +140,8 @@ snippet_set_create :: proc(raw: ^Raw_Snippets) -> ^Snippet_Set {
 	files := make([dynamic]Snippet_File, a)
 	for f in raw.files {
 		name := f.path[strings.last_index_byte(f.path, '/') + 1:]
-		file := Snippet_File{path = f.path, source = f.source, is_global = strings.has_suffix(name, SNIPPETS_EXTENSION)}
+		file := Snippet_File{path = f.path, source = f.source, is_global = f.source == .Extension || strings.has_suffix(name, SNIPPETS_EXTENSION)}
+		file.extension, file.languages = f.extension.extension, f.extension.languages
 		if !file.is_global do file.language = strings.trim_suffix(name, ".json")
 		list := make([dynamic]Snippet, a)
 		errors := make([dynamic]base.Json_Parse_Error, context.temp_allocator)
@@ -194,10 +205,11 @@ add_snippets :: proc(set: ^Snippet_Set, file: ^Snippet_File, list: ^[dynamic]Sni
 		set = set, name = strings.clone(name, a), body = base.string_to_utf16(body, a), source = file.source, description = strings.clone(lines_of(base.js_object_get(o, "description")), a),
 		is_file_template = wb.sh_json_bool(o, "isFileTemplate"), include = texts_of(base.js_object_get(o, "include"), a), exclude = texts_of(base.js_object_get(o, "exclude"), a),
 	}
-	s.source_name = "Workspace Snippet" if file.source == .Workspace else "Global User Snippet" if file.is_global else "User Snippet"
-	s.id = strings.concatenate({file.path[strings.last_index_byte(file.path, '/') + 1:], "/", name}, a)
+	s.source_name = file.extension if file.source == .Extension else "Workspace Snippet" if file.source == .Workspace else "Global User Snippet" if file.is_global else "User Snippet"
+	s.id = strings.concatenate({file.extension, "/" if file.extension != "" else "", file.path[strings.last_index_byte(file.path, '/') + 1:], "/", name}, a)
 	scopes := make([dynamic]string, a)
 	if !file.is_global do append(&scopes, file.language)
+	else if len(file.languages) > 0 do append(&scopes, ..file.languages)
 	else do for part in strings.split(wb.sh_text(base.js_object_get(o, "scope")), ",", context.temp_allocator) do if scope := strings.trim_space(part); scope != "" do append(&scopes, strings.clone(scope, a))
 	s.scopes = scopes[:]
 	prefixes := texts_of(base.js_object_get(o, "prefix"))
