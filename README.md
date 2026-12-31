@@ -90,7 +90,7 @@ It's early. The basics work, and we use scripted input to check them. Not there 
 - **Language servers, debugging and tasks** are written but untested.
 - **Speed hasn't been measured**, and neither have very large files and folders.
 - **It hasn't had a security review.** Don't open folders you don't trust.
-- **VS Code extensions** can't be installed yet. That's next.
+- **VS Code extensions** are next. Today you can install themes from a `.vsix` file, and nothing else.
 - **Windows and Linux** come later. The code is split for it, but only macOS exists today.
 - **VoiceOver** can't read the editor yet.
 
