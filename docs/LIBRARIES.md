@@ -27,6 +27,7 @@ has no equivalent. Their Monarch grammars are not used.
 
 ## Left out
 Inline AI completions (16.7k lines; can be added when there is a provider), WebGPU renderer, web embedding API, telemetry, profiles,
-policies, React/SSR/worker/WASM glue, Pierre Pipes, Code Storage SDKs, the VS Code workbench, VS Code extensions.
+policies, React/SSR/worker/WASM glue, Pierre Pipes, Code Storage SDKs, the VS Code workbench.
+VS Code extensions were left out at first and are in now: `docs/EXTENSIONS.md`.
 
 libghostty-vt needs Zig 0.17.0+ at build time only (`scripts/build_ghostty.sh`).
