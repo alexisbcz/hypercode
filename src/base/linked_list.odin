@@ -75,6 +75,12 @@ linked_list_pop :: proc(l: ^Linked_List($T)) -> (element: T, ok: bool) {
 	return element, true
 }
 
+// The element at the front.
+linked_list_first :: proc(l: ^Linked_List($T)) -> (element: T, ok: bool) {
+	if l.first == nil do return
+	return l.first.element, true
+}
+
 // The last element.
 linked_list_peek :: proc(l: ^Linked_List($T)) -> (element: T, ok: bool) {
 	if l.last == nil do return

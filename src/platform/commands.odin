@@ -147,7 +147,7 @@ commands_registry_register_command_alias :: proc(old_id, new_id: string) -> base
 
 commands_registry_get_command :: proc(id: string) -> (command: Command, ok: bool) #optional_ok {
 	list := base.js_map_get(&get_commands_registry().commands, id) or_return
-	return base.linked_list_peek(&list.list)
+	return base.linked_list_first(&list.list)
 }
 
 // The slice is owned by the caller. In the order of the first registration of each id.
@@ -156,7 +156,7 @@ commands_registry_get_commands :: proc(allocator := context.allocator) -> []Comm
 	out := make([dynamic]Command, 0, base.js_map_len(&r.commands), allocator)
 	cursor: base.Js_Map_Cursor
 	for _, list in base.js_map_next(&r.commands, &cursor) {
-		if command, ok := base.linked_list_peek(&list.list); ok do append(&out, command)
+		if command, ok := base.linked_list_first(&list.list); ok do append(&out, command)
 	}
 	return out[:]
 }

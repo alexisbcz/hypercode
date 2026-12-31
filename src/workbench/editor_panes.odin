@@ -470,6 +470,7 @@ diff_clear :: proc(p: ^Diff_Pane) {
 	}
 	for &m in p.models do base.dispose(&m)
 	diffs.file_diff_view_clean_up(p.view)
+	p.view.enabled = true // the pane shows other files with the same view
 	diffs.file_diff_release(p.diff)
 	p.diff = nil
 	editor_input_release(p.input)

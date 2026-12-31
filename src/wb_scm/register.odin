@@ -673,7 +673,7 @@ register_editor_commands :: proc() {
 		if q == nil do return
 		quick_peek_close(q)
 		eb.code_editor_focus(q.editor)
-	}, {hidden = true, key = code(.Escape), key_when = has("dirtyDiffVisible")})
+	}, {hidden = true, anywhere = true, key = code(.Escape), key_when = has("dirtyDiffVisible")})
 
 	command("git.openChange", "Open Changes", proc(s: ^Scm, r: ^Repository, args: []any) {
 		owner := of_file(s, r, args)

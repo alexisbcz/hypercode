@@ -99,6 +99,7 @@ rebuild :: proc(r: ^Languages_Registry) {
 	language_associations_clear_platform(&r.associations)
 	virtual.arena_free_all(&r.arena)
 	arena := virtual.arena_allocator(&r.arena)
+	r.languages, r.name_map = {}, {} // their memory was in the arena: js_map_init keeps what is there
 	base.js_map_init(&r.languages, arena)
 	base.js_map_init(&r.name_map, arena)
 	r.mime_types_map = make(map[string]string, arena)
