@@ -66,7 +66,7 @@ AREA_CSS :: `
 
 .breadcrumbs-below-tabs { flex: none; height: 22px; overflow: hidden; background-color: var(--vscode-breadcrumb-background); }
 .breadcrumbs-below-tabs .monaco-breadcrumb-item { color: var(--vscode-breadcrumb-foreground); }
-.breadcrumbs-below-tabs .monaco-breadcrumb-item:first-of-type { padding-left: 8px; }
+.breadcrumbs-below-tabs .monaco-breadcrumb-item:first-of-type { padding-left: 12px; }
 .breadcrumbs-below-tabs .monaco-breadcrumb-item:last-child .codicon-breadcrumb-separator { display: none; }
 .breadcrumbs-below-tabs .monaco-breadcrumb-item.focused .breadcrumb-name,
 .breadcrumbs-below-tabs .monaco-breadcrumb-item.selected .breadcrumb-name { text-decoration-line: underline; }
@@ -82,7 +82,7 @@ TABS_CSS :: `
 .tabs-and-actions-container.single { background-color: var(--vscode-editorGroupHeader-noTabsBackground); }
 .tabs-and-actions-container::after {
 	content: ''; position: absolute; bottom: 0; left: 0; z-index: 9; width: 100%; height: 1px; pointer-events: none;
-	background-color: var(--vscode-editorGroupHeader-tabsBorder, transparent);
+	background-color: var(--vscode-surface-border, var(--vscode-editorGroupHeader-tabsBorder, transparent));
 }
 .tabs-container { display: flex; flex: 1 1 0; min-width: 0; height: var(--editor-group-tab-height); overflow-x: scroll; overflow-y: hidden; scrollbar-width: none; }
 .tabs-container::-webkit-scrollbar { display: none; }
@@ -91,7 +91,7 @@ TABS_CSS :: `
 .tabs-container > .tab {
 	position: relative; display: flex; flex: 0 0 auto; box-sizing: border-box; width: max-content; min-width: 120px; max-width: 400px;
 	height: var(--editor-group-tab-height); padding-left: 10px; cursor: pointer; white-space: nowrap; outline-offset: -2px;
-	border-right: 1px solid var(--vscode-tab-border, transparent);
+	border-right: 1px solid transparent;
 	color: var(--vscode-tab-unfocusedInactiveForeground); background-color: var(--vscode-tab-unfocusedInactiveBackground);
 }
 .tabs-container > .tab:hover { color: var(--vscode-tab-unfocusedHoverForeground, var(--vscode-tab-unfocusedInactiveForeground)); background-color: var(--vscode-tab-unfocusedHoverBackground, var(--vscode-tab-unfocusedInactiveBackground)); }
@@ -99,8 +99,12 @@ TABS_CSS :: `
 .editor-group-container.active .tabs-container > .tab { color: var(--vscode-tab-inactiveForeground); background-color: var(--vscode-tab-inactiveBackground); }
 .editor-group-container.active .tabs-container > .tab:hover { color: var(--vscode-tab-hoverForeground, var(--vscode-tab-inactiveForeground)); background-color: var(--vscode-tab-hoverBackground, var(--vscode-tab-inactiveBackground)); }
 .editor-group-container.active .tabs-container > .tab.active { color: var(--vscode-tab-activeForeground); background-color: var(--vscode-tab-activeBackground); }
+.tabs-container > .tab:not(.active) + .tab:not(.active):not(.first-loose) { background-image: linear-gradient(var(--vscode-tab-border, transparent), var(--vscode-tab-border, transparent)); background-size: 1px 16px; background-position: 0 50%; background-repeat: no-repeat; }
+.tabs-container > .tab.active { z-index: 10; border-radius: 7px 7px 0 0; }
+.tabs-container > .tab.active:first-child { border-top-left-radius: 0; }
 .tabs-container > .tab.menu-open:not(.active) { outline: 1px solid var(--vscode-focusBorder); outline-offset: -1px; }
 .tabs-container > .tab.first-loose { border-left: 1px solid var(--vscode-tab-lastPinnedBorder, transparent); }
+.tabs-container > .tab.active + .tab.first-loose { border-left-color: transparent; }
 
 .sizing-shrink > .tabs-container > .tab { flex: 1 1 0; min-width: 80px; max-width: fit-content; }
 .sizing-fixed > .tabs-container > .tab { flex: 1 1 0; min-width: var(--tab-min-width); max-width: var(--tab-max-width); }
@@ -113,11 +117,10 @@ TABS_CSS :: `
 .tab > .tab-border-top-container, .tab > .tab-border-bottom-container { position: absolute; left: 0; z-index: 6; width: 100%; height: 1px; pointer-events: none; }
 .tab > .tab-border-top-container { top: 0; }
 .tab > .tab-border-bottom-container { bottom: 0; z-index: 10; }
-.tabs-container > .tab.active > .tab-border-top-container { background-color: var(--vscode-tab-unfocusedActiveBorderTop, transparent); }
-.tabs-container > .tab.active > .tab-border-bottom-container { background-color: var(--vscode-tab-unfocusedActiveBorder, transparent); }
+/* The active tab and the editor below are one sheet; its upper line is that of the card or the group */
+.tabs-container > .tab.active > .tab-border-bottom-container { top: -1px; left: -1px; bottom: 0; width: calc(100% + 2px); height: auto; box-sizing: border-box; border: 1px solid var(--vscode-surface-border, var(--vscode-editorGroupHeader-tabsBorder, transparent)); border-bottom: none; border-radius: 8px 8px 0 0; }
+.tabs-container > .tab.active:first-child > .tab-border-bottom-container { border-left-color: transparent; border-top-left-radius: 0; }
 .tabs-container > .tab:not(.active):hover > .tab-border-bottom-container { background-color: var(--vscode-tab-unfocusedHoverBorder, transparent); }
-.editor-group-container.active .tabs-container > .tab.active > .tab-border-top-container { background-color: var(--vscode-tab-activeBorderTop, transparent); }
-.editor-group-container.active .tabs-container > .tab.active > .tab-border-bottom-container { background-color: var(--vscode-tab-activeBorder, transparent); }
 .editor-group-container.active .tabs-container > .tab:not(.active):hover > .tab-border-bottom-container { background-color: var(--vscode-tab-hoverBorder, transparent); }
 .highlight-modified > .tabs-container > .tab.dirty > .tab-border-top-container { height: 2px; background-color: var(--vscode-tab-unfocusedInactiveModifiedBorder, transparent); }
 .highlight-modified > .tabs-container > .tab.active.dirty > .tab-border-top-container { background-color: var(--vscode-tab-unfocusedActiveModifiedBorder, transparent); }

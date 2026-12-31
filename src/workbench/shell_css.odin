@@ -66,7 +66,7 @@ html, body { width: 100%; height: 100%; margin: 0; padding: 0; overflow: hidden;
 .monaco-workbench > .part { position: absolute; box-sizing: border-box; overflow: hidden; }
 .monaco-workbench .part > .title { height: 35px; display: flex; box-sizing: border-box; overflow: hidden; padding: 0 8px; }
 .monaco-workbench .part > .title > .title-label { line-height: 35px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-left: 12px; }
-.monaco-workbench .part > .title > .title-label h2 { font-size: 11px; line-height: 35px; cursor: default; font-weight: normal; margin: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; text-transform: uppercase; }
+.monaco-workbench .part > .title > .title-label h2 { font-size: 13px; line-height: 35px; cursor: default; font-weight: 600; margin: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .monaco-workbench .part > .title > .title-actions { height: 35px; padding-left: 5px; display: flex; align-items: center; justify-content: flex-end; flex: 1; }
 .monaco-workbench .part > .title > .title-actions.view-actions { flex: 0 0 auto; }
 .monaco-workbench .part > .title > .title-actions:empty { padding: 0; }
@@ -81,20 +81,28 @@ html, body { width: 100%; height: 100%; margin: 0; padding: 0; overflow: hidden;
 .monaco-workbench .part.sidebar { color: var(--vscode-sideBar-foreground); background-color: var(--vscode-sideBar-background); }
 .monaco-workbench .part.auxiliarybar { color: var(--vscode-sideBar-foreground); background-color: var(--vscode-sideBar-background); }
 .monaco-workbench .part.sidebar > .title, .monaco-workbench .part.auxiliarybar > .title { background-color: var(--vscode-sideBarTitle-background); color: var(--vscode-sideBarTitle-foreground); }
-.monaco-workbench .part.sidebar.left, .monaco-workbench .part.auxiliarybar.left { border-right: 1px solid var(--vscode-sideBar-border, transparent); }
-.monaco-workbench .part.sidebar.right, .monaco-workbench .part.auxiliarybar.right { border-left: 1px solid var(--vscode-sideBar-border, transparent); }
 .monaco-workbench .part.panel { background-color: var(--vscode-panel-background); }
-.monaco-workbench .part.panel.bottom { border-top: 1px solid var(--vscode-panel-border, transparent); }
-.monaco-workbench .part.panel.top { border-bottom: 1px solid var(--vscode-panel-border, transparent); }
-.monaco-workbench .part.panel.right { border-left: 1px solid var(--vscode-panel-border, transparent); }
-.monaco-workbench .part.panel.left { border-right: 1px solid var(--vscode-panel-border, transparent); }
+
+.monaco-workbench { background-color: var(--vscode-modernUI-shellBackground, var(--vscode-titleBar-activeBackground)); }
+.monaco-workbench > .part.sidebar, .monaco-workbench > .part.auxiliarybar, .monaco-workbench > .part.panel, .monaco-workbench > .part.editor, .monaco-workbench > .part.activitybar { border: 1px solid var(--vscode-surface-border, transparent); border-radius: 8px; }
+.monaco-workbench > .part.panel { border-color: var(--vscode-modernPanel-border, var(--vscode-surface-border, transparent)); }
+.monaco-workbench > .part.editor { border-color: var(--vscode-editor-border, var(--vscode-surface-border, transparent)); }
+.monaco-workbench:not(.nosidebar) > .part.activitybar.left, .monaco-workbench:not(.nosidebar):not(.noactivitybar) > .part.sidebar.right { border-top-right-radius: 0; border-bottom-right-radius: 0; }
+.monaco-workbench:not(.nosidebar) > .part.activitybar.right, .monaco-workbench:not(.nosidebar):not(.noactivitybar) > .part.sidebar.left { border-top-left-radius: 0; border-bottom-left-radius: 0; }
+.monaco-workbench:not(.noactivitybar) > .part.sidebar.left { border-left: none; }
+.monaco-workbench:not(.noactivitybar) > .part.sidebar.right { border-right: none; }
+.monaco-workbench.zen-mode > .part { border: none; border-radius: 0; }
+.monaco-workbench > .monaco-sash:not(.disabled)::after { content: ''; position: absolute; top: 50%; left: 50%; width: 2px; height: 2px; margin: -1px 0 0 -1px; border-radius: 1px; pointer-events: none; color: var(--vscode-modernSash-gripForeground); background-color: var(--vscode-modernSash-gripForeground); }
+.monaco-workbench > .monaco-sash.vertical:not(.disabled)::after { box-shadow: 0 -5px currentColor, 0 5px currentColor; }
+.monaco-workbench > .monaco-sash.horizontal:not(.disabled)::after { box-shadow: -5px 0 currentColor, 5px 0 currentColor; }
+.monaco-workbench > .monaco-sash.hover::after, .monaco-workbench > .monaco-sash.active::after, .monaco-workbench > .monaco-sash.minimum::after, .monaco-workbench > .monaco-sash.maximum::after { display: none; }
 .monaco-workbench .part.panel .monaco-editor, .monaco-workbench .part.panel .monaco-editor .margin, .monaco-workbench .part.panel .monaco-editor .monaco-editor-background { background-color: var(--vscode-panel-background); }
 .monaco-workbench .part.auxiliarybar .monaco-editor, .monaco-workbench .part.auxiliarybar .monaco-editor .margin, .monaco-workbench .part.auxiliarybar .monaco-editor .monaco-editor-background { background-color: var(--vscode-sideBar-background); }
 `
 
 @(private = "file")
 BARS_CSS :: `
-.monaco-workbench .part.titlebar { color: var(--vscode-titleBar-activeForeground); background-color: var(--vscode-titleBar-activeBackground); border-bottom: 1px solid var(--vscode-titleBar-border, transparent); box-shadow: var(--vscode-shadow-md); }
+.monaco-workbench .part.titlebar { color: var(--vscode-titleBar-activeForeground); background-color: var(--vscode-titleBar-activeBackground); }
 .monaco-workbench .part.titlebar.inactive { color: var(--vscode-titleBar-inactiveForeground); background-color: var(--vscode-titleBar-inactiveBackground); }
 .monaco-workbench .part.titlebar > .titlebar-container { position: absolute; top: 0; left: 0; width: 100%; height: 100%; box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; overflow: hidden; line-height: 22px; }
 .monaco-workbench .titlebar-left, .monaco-workbench .titlebar-center, .monaco-workbench .titlebar-right { display: flex; height: 100%; align-items: center; }
@@ -128,64 +136,55 @@ BARS_CSS :: `
 .monaco-workbench .titlebar .window-close:hover { color: white; background-color: #e81123e6; }
 
 .monaco-workbench .part.activitybar { background-color: var(--vscode-activityBar-background); }
-.monaco-workbench .part.activitybar.left { border-right: 1px solid var(--vscode-activityBar-border, transparent); }
-.monaco-workbench .part.activitybar.right { border-left: 1px solid var(--vscode-activityBar-border, transparent); }
 .monaco-workbench .activitybar > .content { height: 100%; display: flex; flex-direction: column; justify-content: space-between; }
 .monaco-workbench .activitybar > .content > .composite-bar { margin-bottom: auto; min-height: 0; flex: 1; overflow: hidden; }
 .monaco-workbench .activitybar .monaco-action-bar { text-align: left; }
 .monaco-workbench .activitybar .action-item { display: block; position: relative; cursor: pointer; }
 .monaco-workbench .activitybar .action-item:focus { outline: 0 !important; }
-.monaco-workbench .activitybar .monaco-action-bar .action-label { position: relative; z-index: 1; display: flex; overflow: hidden; width: 48px; height: 48px; margin: 0; padding: 0; box-sizing: border-box; align-items: center; justify-content: center; border-radius: 0; font-size: 24px; color: var(--vscode-activityBar-inactiveForeground); }
+.monaco-workbench .activitybar .monaco-action-bar .action-label { position: relative; z-index: 1; display: flex; overflow: hidden; width: 46px; height: 46px; margin: 0; padding: 0; box-sizing: border-box; align-items: center; justify-content: center; border-radius: 0; font-size: 24px; color: var(--vscode-activityBar-inactiveForeground); }
 .monaco-workbench .activitybar .monaco-action-bar .action-label.codicon { font-size: 24px; }
 .monaco-workbench .activitybar .action-item.checked .action-label, .monaco-workbench .activitybar .action-item:hover .action-label, .monaco-workbench .activitybar .action-item:focus .action-label { color: var(--vscode-activityBar-foreground); }
-.monaco-workbench .activitybar .action-item.checked { background-color: var(--vscode-activityBar-activeBackground); }
+.monaco-workbench .activitybar .action-item.checked::after, .monaco-workbench .activitybar .action-item:hover::after { content: ''; position: absolute; top: 5px; left: 5px; width: 36px; height: 36px; z-index: 0; border-radius: 6px; background-color: var(--vscode-modernActivityBarItem-hoverBackground); }
+.monaco-workbench .activitybar .action-item.checked::after { background-color: var(--vscode-modernActivityBarItem-activeBackground); }
 .monaco-workbench .activitybar .action-item .active-item-indicator { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 2; }
-.monaco-workbench .activitybar.right .action-item .active-item-indicator { left: -1px; }
-.monaco-workbench .activitybar .action-item.checked .active-item-indicator::before, .monaco-workbench .activitybar .action-item:focus .active-item-indicator::before { content: ""; position: absolute; top: 0; height: 100%; width: 0; border-left: 2px solid var(--vscode-activityBar-activeBorder); }
-.monaco-workbench .activitybar .action-item:focus:not(.clicked) .active-item-indicator::before { border-left-color: var(--vscode-activityBar-activeFocusBorder, var(--vscode-focusBorder)); }
-.monaco-workbench .activitybar .action-item.clicked:not(.checked) .active-item-indicator::before { border-left: none; }
-.monaco-workbench .activitybar.left .active-item-indicator::before { left: 0; }
-.monaco-workbench .activitybar.right .active-item-indicator::before { right: 0; }
+.monaco-workbench .activitybar .action-item:focus:not(.clicked) .active-item-indicator::before { content: ""; position: absolute; top: 5px; left: 5px; width: 36px; height: 36px; box-sizing: border-box; border: 1px solid var(--vscode-activityBar-activeFocusBorder, var(--vscode-focusBorder)); border-radius: 6px; }
 .monaco-workbench.hc-black .activitybar .action-item:hover .action-label, .monaco-workbench.hc-light .activitybar .action-item:hover .action-label { outline: 1px dashed var(--vscode-contrastActiveBorder); outline-offset: -6px; }
 .monaco-workbench .composite-bar .badge { position: absolute; top: 0; left: 0; width: 100%; height: 100%; margin: 0; overflow: hidden; z-index: 2; pointer-events: none; }
 .monaco-workbench .activitybar .badge .badge-content { position: absolute; top: 24px; right: 8px; font-size: 9px; font-weight: 600; min-width: 8px; height: 16px; line-height: 16px; padding: 0 4px; border-radius: 20px; text-align: center; color: var(--vscode-activityBarBadge-foreground); background-color: var(--vscode-activityBarBadge-background); }
 .monaco-workbench .activitybar .badge .badge-content.dot { top: 28px; right: 10px; min-width: 0; width: 8px; height: 8px; padding: 0; }
 .monaco-workbench .activitybar .badge .codicon.badge-content { font-size: 13px; font-weight: normal; padding: 0; min-width: 16px; }
 .monaco-workbench .composite-bar .action-item.drop-before::before, .monaco-workbench .composite-bar .action-item.drop-after::after { content: ''; position: absolute; z-index: 3; pointer-events: none; }
-.monaco-workbench .activitybar .action-item.drop-before::before { top: 0; left: 0; width: 48px; height: 2px; background-color: var(--vscode-activityBar-dropBorder); }
-.monaco-workbench .activitybar .action-item.drop-after::after { bottom: 0; left: 0; width: 48px; height: 2px; background-color: var(--vscode-activityBar-dropBorder); }
+.monaco-workbench .activitybar .action-item.drop-before::before { top: 0; left: 0; width: 46px; height: 2px; background-color: var(--vscode-activityBar-dropBorder); }
+.monaco-workbench .activitybar .action-item.drop-after::after { top: auto; bottom: 0; left: 0; z-index: 3; width: 46px; height: 2px; border-radius: 0; background-color: var(--vscode-activityBar-dropBorder); }
 
 .monaco-workbench .title > .composite-bar-container { display: flex; flex: 0 1 auto; min-width: 0; overflow: hidden; }
 .monaco-workbench .title .composite-bar > .monaco-action-bar { line-height: 27px; height: 35px; }
 .monaco-workbench .title .composite-bar .actions-container { justify-content: flex-start !important; }
-.monaco-workbench .title .composite-bar .action-item { position: relative; display: flex; align-items: center; height: 35px; padding: 0 10px; margin: 0 !important; font-size: 11px; text-transform: uppercase; box-sizing: border-box; cursor: pointer; }
+.monaco-workbench .title .composite-bar .action-item { position: relative; display: flex; align-items: center; height: 35px; padding: 0 10px; margin: 0 !important; font-size: 13px; box-sizing: border-box; cursor: pointer; }
 .monaco-workbench .title .composite-bar .action-item.icon { padding: 0 6px; }
 .monaco-workbench .title .composite-bar .action-item:focus { outline: none !important; }
-.monaco-workbench .title .composite-bar .action-item .action-label { margin: 0; padding: 0 !important; background: none !important; outline: none !important; font-size: 11px; line-height: 35px; border-radius: 0; color: var(--vscode-panelTitle-inactiveForeground); }
+.monaco-workbench .title .composite-bar .action-item .action-label { margin: 0; padding: 0 !important; background: none !important; position: relative; z-index: 1; outline: none !important; font-size: 13px; line-height: 35px; border-radius: 0; color: var(--vscode-panelTitle-inactiveForeground); }
 .monaco-workbench .title .composite-bar .action-item .action-label.codicon { font-size: 16px; line-height: 16px; }
 .monaco-workbench .title .composite-bar .action-item.checked .action-label, .monaco-workbench .title .composite-bar .action-item:hover .action-label, .monaco-workbench .title .composite-bar .action-item:focus .action-label { color: var(--vscode-panelTitle-activeForeground); }
-.monaco-workbench .title .composite-bar .action-item .active-item-indicator { position: absolute; left: 10px; right: 10px; bottom: 3px; height: 0; pointer-events: none; }
-.monaco-workbench .title .composite-bar .action-item.icon .active-item-indicator { left: 6px; right: 6px; }
-.monaco-workbench .title .composite-bar .action-item.checked .active-item-indicator { border-top: 1px solid var(--vscode-panelTitle-activeBorder); }
-.monaco-workbench .title .composite-bar .action-item:focus:not(.clicked) .active-item-indicator { border-top: 1px solid var(--vscode-focusBorder); }
-.monaco-workbench .title .composite-bar .action-item > .badge { position: static; width: auto; height: auto; margin-left: 8px; display: flex; align-items: center; }
+.monaco-workbench .title .composite-bar .action-item .active-item-indicator { position: absolute; left: 1px; right: 1px; top: 5px; height: 25px; box-sizing: border-box; border-radius: 6px; pointer-events: none; }
+.monaco-workbench .title .composite-bar .action-item.checked .active-item-indicator { background-color: var(--vscode-modernTab-activeBackground); }
+.monaco-workbench .title .composite-bar .action-item:focus:not(.clicked) .active-item-indicator { border: 1px solid var(--vscode-focusBorder); }
+.monaco-workbench .title .composite-bar .action-item > .badge { position: relative; z-index: 1; width: auto; height: auto; margin-left: 8px; display: flex; align-items: center; }
 .monaco-workbench .title .composite-bar .action-item > .badge .badge-content { padding: 3px 5px; border-radius: 11px; font-size: 11px; min-width: 18px; height: 18px; line-height: 12px; font-weight: normal; text-align: center; display: inline-block; box-sizing: border-box; color: var(--vscode-panelTitleBadge-foreground, var(--vscode-badge-foreground)); background-color: var(--vscode-panelTitleBadge-background, var(--vscode-badge-background)); }
 .monaco-workbench .title .composite-bar .action-item > .badge .badge-content.dot { min-width: 0; width: 8px; height: 8px; padding: 0; }
 .monaco-workbench .title .composite-bar .action-item > .badge .codicon.badge-content { padding: 3px; font-size: 12px; }
 .monaco-workbench .title .composite-bar .action-item.drop-before::before { top: 6px; left: 0; width: 2px; height: 23px; background-color: var(--vscode-panelTitle-activeBorder); }
 .monaco-workbench .title .composite-bar .action-item.drop-after::after { top: 6px; right: 0; width: 2px; height: 23px; background-color: var(--vscode-panelTitle-activeBorder); }
 
-.monaco-workbench .part.statusbar { cursor: default; font-size: 12px; display: flex; overflow: hidden; color: var(--vscode-statusBar-foreground); background-color: var(--vscode-statusBar-background); }
+.monaco-workbench .part.statusbar { cursor: default; font-size: 12px; display: flex; padding: 0 4px 2px; overflow: hidden; color: var(--vscode-statusBar-foreground); background-color: var(--vscode-statusBar-background); }
 .monaco-workbench .part.statusbar.no-folder { color: var(--vscode-statusBar-noFolderForeground); background-color: var(--vscode-statusBar-noFolderBackground); }
-.monaco-workbench .part.statusbar::after { content: ''; position: absolute; top: 0; left: 0; width: 100%; height: 1px; pointer-events: none; background-color: var(--vscode-statusBar-border, transparent); }
-.monaco-workbench .part.statusbar.no-folder::after { background-color: var(--vscode-statusBar-noFolderBorder, transparent); }
 .monaco-workbench .statusbar > .items-container { display: flex; }
 .monaco-workbench .statusbar > .left-items { flex-grow: 1; }
 .monaco-workbench .statusbar > .right-items { flex-wrap: wrap; flex-direction: row-reverse; }
 .monaco-workbench .statusbar-item { display: inline-block; line-height: 22px; height: 100%; max-width: 40vw; font-variant-numeric: tabular-nums; }
 .monaco-workbench .statusbar-item.left.first-visible-item { padding-left: 2px; }
 .monaco-workbench .statusbar-item.right.last-visible-item { padding-right: 2px; }
-.monaco-workbench .statusbar-item > .statusbar-item-label { cursor: pointer; display: flex; height: 100%; margin: 0 3px; padding: 0 5px; white-space: pre; align-items: center; text-overflow: ellipsis; overflow: hidden; color: inherit; }
+.monaco-workbench .statusbar-item > .statusbar-item-label { cursor: pointer; display: flex; height: 100%; margin: 0 3px; padding: 0 5px; white-space: pre; align-items: center; text-overflow: ellipsis; overflow: hidden; color: inherit; border-radius: 4px; }
 .monaco-workbench .statusbar-item.compact-left > .statusbar-item-label { margin: 0 5px 0 0; padding: 0 3px; }
 .monaco-workbench .statusbar-item.has-background-color > .statusbar-item-label { margin: 0; padding: 0 10px; }
 .monaco-workbench .statusbar-item > .statusbar-item-label.disabled { cursor: default; }
@@ -206,21 +205,21 @@ BARS_CSS :: `
 
 @(private = "file")
 VIEWS_CSS :: `
-.monaco-pane-view { width: 100%; height: 100%; --pane-header-size: 22px; }
+.monaco-pane-view { width: 100%; height: 100%; --pane-header-size: 28px; }
 .monaco-pane-view .pane { position: relative; overflow: hidden; width: 100%; height: 100%; display: flex; flex-direction: column; box-sizing: border-box; }
 .monaco-pane-view .pane.horizontal:not(.expanded) { flex-direction: row; }
-.monaco-pane-view .pane > .pane-header { position: relative; height: 22px; line-height: 22px; flex: 0 0 auto; font-size: 11px; font-weight: bold; overflow: hidden; display: flex; cursor: pointer; align-items: center; box-sizing: border-box; }
-.monaco-pane-view .pane.vertical > .pane-header::before { content: ""; position: absolute; top: 0; left: 0; right: 0; border-top: var(--pane-header-border); pointer-events: none; }
+.monaco-pane-view .pane > .pane-header { position: relative; height: 28px; line-height: 28px; flex: 0 0 auto; font-size: 13px; font-weight: 600; overflow: hidden; display: flex; cursor: pointer; align-items: center; box-sizing: border-box; }
+.monaco-pane-view .pane.vertical > .pane-header::before { content: ""; position: absolute; top: 0; left: 8px; right: 8px; border-top: var(--pane-header-border); border-top-color: var(--vscode-surface-border, transparent); pointer-events: none; }
 .monaco-pane-view .split-view-view:first-of-type > .pane > .pane-header::before { display: none; }
 .monaco-pane-view .split-view-view:first-of-type > .pane { border-left: none !important; }
 .monaco-pane-view .pane > .pane-header.not-collapsible { cursor: default; }
 .monaco-pane-view .pane > .pane-header.not-collapsible .twisty-container { display: none; }
 .monaco-pane-view .pane > .pane-header.not-collapsible > .title { margin-left: 8px; }
 .monaco-pane-view .pane > .pane-header.hidden { display: none; }
-.monaco-pane-view .pane > .pane-header > .title { margin: 0; font-size: 11px; font-weight: bold; text-transform: uppercase; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 3ch; }
+.monaco-pane-view .pane > .pane-header > .title { margin: 0; font-size: 13px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 3ch; }
 .monaco-pane-view .pane > .pane-header > .twisty-container { flex: 0 0 auto; display: flex; margin: 0 2px; }
 .monaco-pane-view .pane > .pane-header > .icon { display: none; width: 16px; height: 16px; }
-.monaco-pane-view .pane.horizontal:not(.expanded) > .pane-header { flex-direction: column; height: 100%; width: 22px; }
+.monaco-pane-view .pane.horizontal:not(.expanded) > .pane-header { flex-direction: column; height: 100%; width: 28px; }
 .monaco-pane-view .pane.horizontal:not(.expanded) > .pane-header > .icon { display: inline; margin-top: 4px; }
 .monaco-pane-view .pane.horizontal:not(.expanded) > .pane-header > .title, .monaco-pane-view .pane.horizontal:not(.expanded) > .pane-header > .description, .monaco-pane-view .pane > .pane-header:not(.expanded) > .description { display: none; }
 .monaco-pane-view .pane > .pane-header > .description { display: block; font-weight: normal; margin-left: 10px; color: var(--vscode-descriptionForeground); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex-shrink: 100000; }
@@ -252,9 +251,9 @@ VIEWS_CSS :: `
 
 @(private = "file")
 NOTIFICATIONS_CSS :: `
-.monaco-workbench > .notifications-toasts { position: absolute; z-index: 2545; right: 3px; bottom: 25px; width: 450px; max-width: calc(100% - 6px); }
+.monaco-workbench > .notifications-toasts { position: absolute; z-index: 2545; right: 7px; bottom: 31px; width: 450px; max-width: calc(100% - 6px); }
 .monaco-workbench.nostatusbar > .notifications-toasts { bottom: 3px; }
-.monaco-workbench > .notifications-center { position: absolute; z-index: 2545; right: 7px; bottom: 29px; width: 450px; max-width: calc(100% - 14px); overflow: hidden; border: 1px solid var(--vscode-notificationCenter-border, var(--vscode-editorWidget-border)); border-radius: 4px; box-shadow: var(--vscode-shadow-lg); box-sizing: border-box; color: var(--vscode-notifications-foreground); background-color: var(--vscode-notifications-background); }
+.monaco-workbench > .notifications-center { position: absolute; z-index: 2545; right: 11px; bottom: 35px; width: 450px; max-width: calc(100% - 14px); overflow: hidden; border: 1px solid var(--vscode-notificationCenter-border, var(--vscode-editorWidget-border)); border-radius: 4px; box-shadow: var(--vscode-shadow-lg); box-sizing: border-box; color: var(--vscode-notifications-foreground); background-color: var(--vscode-notifications-background); }
 .monaco-workbench.nostatusbar > .notifications-center { bottom: 11px; }
 .monaco-workbench .notifications-center-header { display: flex; align-items: center; padding: 0 5px 0 8px; height: 35px; color: var(--vscode-notificationCenterHeader-foreground); background-color: var(--vscode-notificationCenterHeader-background); }
 .monaco-workbench .notifications-center-header-title { text-transform: uppercase; font-size: 11px; }

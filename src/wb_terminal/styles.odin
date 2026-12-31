@@ -21,8 +21,8 @@ CSS :: `
 .terminal-wrapper > .terminal-host { position: relative; width: 100%; height: 100%; }
 .terminal-group .terminal-wrapper.split-pane:not(.active) { opacity: var(--terminal-inactive-pane-opacity, 0.85); }
 .terminal-editor { position: relative; width: 100%; height: 100%; overflow: hidden; background-color: var(--vscode-terminal-background, var(--vscode-editor-background)); }
-.terminal-tabs-container { position: relative; height: 100%; flex: 0 0 auto; box-sizing: border-box; overflow: hidden; border-left: 1px solid var(--vscode-terminal-border, var(--vscode-panel-border, transparent)); }
-.tabs-left > .terminal-tabs-container { border-left: none; border-right: 1px solid var(--vscode-terminal-border, var(--vscode-panel-border, transparent)); }
+.terminal-tabs-container { position: relative; height: 100%; flex: 0 0 auto; box-sizing: border-box; overflow: hidden; border-left: 1px solid var(--vscode-terminal-border, var(--vscode-surface-border, transparent)); }
+.tabs-left > .terminal-tabs-container { border-left: none; border-right: 1px solid var(--vscode-terminal-border, var(--vscode-surface-border, transparent)); }
 .terminal-tabs-list { width: 100%; height: 100%; overflow-x: hidden; overflow-y: auto; outline: none; }
 .terminal-tabs-entry { position: relative; display: flex; align-items: center; height: 22px; line-height: 22px; padding: 0 8px 0 9px; box-sizing: border-box; cursor: pointer; white-space: nowrap; overflow: hidden; color: var(--vscode-foreground); }
 .terminal-tabs-entry.is-active::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 1px; background-color: var(--vscode-terminal-tab-activeBorder, var(--vscode-tab-activeBorder)); }

@@ -31,7 +31,7 @@ group_create :: proc(t: ^Terminals, index := -1) -> ^Group {
 
 @(private = "file")
 split_build :: proc(g: ^Group) {
-	g.split = base_ui.split_view_create(g.element, {orientation = .Vertical if g.vertical else .Horizontal, separator_border = "var(--vscode-terminal-border, var(--vscode-panel-border, transparent))"})
+	g.split = base_ui.split_view_create(g.element, {orientation = .Vertical if g.vertical else .Horizontal, separator_border = "var(--vscode-terminal-border, var(--vscode-surface-border, transparent))"})
 	base.subscribe(&g.split.on_did_sash_reset, g, proc(data: rawptr, _: int) {base_ui.split_view_distribute_view_sizes((^Group)(data).split)})
 }
 

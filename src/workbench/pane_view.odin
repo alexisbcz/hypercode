@@ -8,7 +8,7 @@ import "hc:base"
 import "hc:base_ui"
 import "hc:dom"
 
-DEFAULT_PANE_HEADER_SIZE :: 22.0
+DEFAULT_PANE_HEADER_SIZE :: 28.0
 @(private = "file")
 UNSET :: -1.0
 

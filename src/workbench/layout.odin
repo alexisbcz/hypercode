@@ -39,7 +39,8 @@ Panel_Alignment :: enum u8 {
 }
 
 TITLE_BAR_HEIGHT :: 35.0
-STATUS_BAR_HEIGHT :: 22.0
+STATUS_BAR_HEIGHT :: 24.0
+CARD_GAP :: 4.0 // around and between the parts, which look like cards; not in zen mode
 ACTIVITY_BAR_WIDTH :: 48.0
 @(private = "file")
 SIDE_MINIMUM :: 170.0
@@ -74,6 +75,7 @@ Layout :: struct {
 	fullscreen:        bool,
 	zen:               Maybe(Zen_State),
 	rects:             [Part]dom.Box, // on the screen; empty when hidden
+	bottom:            f64, // of the cards
 	sashes:            [Resizable_Part]^base_ui.Sash,
 	drag_start:        f64,
 	focus:             [Part]Part_Focus,
@@ -522,6 +524,7 @@ update_classes :: proc(l: ^Layout) {
 	w, c := l.w, l.w.container
 	dom.toggle_class(c, "nosidebar", l.hidden[.Side_Bar])
 	dom.toggle_class(c, "nopanel", l.hidden[.Panel])
+	dom.toggle_class(c, "noactivitybar", !layout_is_visible(w, .Activity_Bar))
 	dom.toggle_class(c, "noauxiliarybar", l.hidden[.Auxiliary_Bar])
 	dom.toggle_class(c, "nostatusbar", l.hidden[.Status_Bar])
 	dom.toggle_class(c, "nomaineditorarea", !layout_is_visible(w, .Editor))
@@ -558,7 +561,7 @@ layout_relayout :: proc(w: ^Workbench) {
 	for part in Part {
 		el := part_element(w, part)
 		if el == nil do continue
-		r := l.rects[part]
+		r := card(l, part)
 		shows := r.w > 0 && r.h > 0
 		sh_show(el, shows)
 		if !shows do continue
@@ -567,16 +570,15 @@ layout_relayout :: proc(w: ^Workbench) {
 		dom.style_set_px(el, .Width, r.w)
 		dom.style_set_px(el, .Height, r.h)
 	}
+	border := 0.0 if l.zen != nil else 1.0
 	if l.rects[.Title_Bar].h > 0 do title_bar_layout(w, l.rects[.Title_Bar].w)
-	if l.rects[.Activity_Bar].w > 0 do activity_bar_layout(w, l.rects[.Activity_Bar].h)
+	if l.rects[.Activity_Bar].w > 0 do activity_bar_layout(w, max(0, l.rects[.Activity_Bar].h - 2 * border))
 	for location in View_Container_Location {
-		r := l.rects[location_part(location)]
+		r := card(l, location_part(location))
 		if r.w <= 0 || w.views.parts[location] == nil do continue
-		// Without the border to the editors, which is one pixel wide
-		if location != .Panel || is_column(l, .Panel) do composite_part_layout(w.views.parts[location], max(0, r.w - 1), r.h)
-		else do composite_part_layout(w.views.parts[location], r.w, max(0, r.h - 1))
+		composite_part_layout(w.views.parts[location], max(0, r.w - 2 * border), max(0, r.h - 2 * border))
 	}
-	if r := l.rects[.Editor]; w.editors.layout != nil && r.w > 0 && r.h > 0 do w.editors.layout(w.editors.data, r.w, r.h)
+	if r := card(l, .Editor); w.editors.layout != nil && r.w > 2 && r.h > 2 do w.editors.layout(w.editors.data, r.w - 2 * border, r.h - 2 * border)
 	for sash, part in l.sashes do if sash != nil {
 		update_sash_state(l, part)
 		base_ui.sash_layout(sash)
@@ -586,6 +588,22 @@ layout_relayout :: proc(w: ^Workbench) {
 	base.fire(&l.service.on_did_layout_container, platform.Container_Layout_Event{w.container, size})
 	base.fire(&l.service.on_did_layout_active_container, size)
 	base.fire(&l.on_did_change, struct{}{})
+}
+
+// Where the part is drawn: its area without the gap to the next one, which is always on the right or at the bottom.
+@(private = "file")
+card :: proc(l: ^Layout, part: Part) -> dom.Box {
+	r := l.rects[part]
+	if part == .Title_Bar || part == .Status_Bar || part == .Activity_Bar || l.zen != nil || r.w <= 0 || r.h <= 0 do return r
+	activity := l.rects[.Activity_Bar]
+	if activity.w > 0 && part != .Side_Bar && abs(r.x - activity.x - activity.w) < 0.5 {
+		r.x += CARD_GAP
+		r.w -= CARD_GAP
+	}
+	// The side bar and the activity bar are one card
+	if r.x + r.w < l.width - CARD_GAP - 0.5 && !(part == .Side_Bar && activity.w > 0 && abs(activity.x - r.x - r.w) < 0.5) do r.w -= CARD_GAP
+	if r.y + r.h < l.bottom - 0.5 do r.h -= CARD_GAP
+	return {r.x, r.y, max(0, r.w), max(0, r.h)}
 }
 
 @(private = "file")
@@ -601,21 +619,24 @@ compute :: proc(l: ^Layout) {
 		bottom = STATUS_BAR_HEIGHT
 		l.rects[.Status_Bar] = {0, l.height - bottom, l.width, bottom}
 	}
-	area := dom.Box{0, top, l.width, max(0, l.height - top - bottom)}
+	gap := 0.0 if l.zen != nil else CARD_GAP
+	area := dom.Box{gap, top, max(0, l.width - 2 * gap), max(0, l.height - top - bottom - gap)}
+	if top == 0 do area.y, area.h = gap, max(0, area.h - gap)
+	l.bottom = area.y + area.h
 	right := layout_side_bar_position(w) == .Right
 
 	// The activity bar has the full height
 	if layout_is_visible(w, .Activity_Bar) {
-		x := area.w - ACTIVITY_BAR_WIDTH if right else 0.0
+		x := area.x + area.w - ACTIVITY_BAR_WIDTH if right else area.x
 		l.rects[.Activity_Bar] = {x, area.y, ACTIVITY_BAR_WIDTH, area.h}
 		area.w = max(0, area.w - ACTIVITY_BAR_WIDTH)
-		if !right do area.x = ACTIVITY_BAR_WIDTH
+		if !right do area.x += ACTIVITY_BAR_WIDTH
 	}
 
-	minimum_w, minimum_h := EDITOR_MINIMUM, 70.0
+	minimum_w, minimum_h := EDITOR_MINIMUM, 70.0 // with a border and the gap
 	if w.editors.minimum_size != nil {
 		mw, mh := w.editors.minimum_size(w.editors.data)
-		minimum_w, minimum_h = max(mw, 100), max(mh, 70)
+		minimum_w, minimum_h = max(mw, 100) + gap + 2, max(mh, 70) + gap + 2
 	}
 	side := l.side_width if layout_is_visible(w, .Side_Bar) else 0
 	aux := l.auxiliary_width if layout_is_visible(w, .Auxiliary_Bar) else 0
@@ -801,10 +822,10 @@ sash_position :: proc(l: ^Layout, part: Resizable_Part) -> f64 {
 	span := sash_span(l, part)
 	if is_column(l, part) {
 		if r.w <= 0 do return span.x if grows_forward(l, part) else span.x + span.w
-		return r.x + r.w if grows_forward(l, part) else r.x
+		return (r.x + r.w if grows_forward(l, part) else r.x) - CARD_GAP / 2
 	}
 	if r.h <= 0 do return span.y if grows_forward(l, part) else span.y + span.h
-	return r.y + r.h if grows_forward(l, part) else r.y
+	return (r.y + r.h if grows_forward(l, part) else r.y) - CARD_GAP / 2
 }
 
 // The part itself, or the area beside its edge while it is hidden.

@@ -97,7 +97,7 @@ editors_create :: proc(w: ^Workbench) -> Editor_Area {
 	platform.services_set(w.services, s.files)
 	register_builtin_save_participants(s.files, &s.store)
 	base.store_add(&s.store, register_saved_file_provider(s.files))
-	s.grid = grid_create(w.doc, "var(--vscode-editorGroup-border)")
+	s.grid = grid_create(w.doc, "var(--vscode-surface-border, var(--vscode-editorGroup-border))")
 	dom.append_child(s.element, s.grid.element)
 	base.store_add(&s.store, base.subscribe(&s.grid.on_did_sash_reset, s, proc(data: rawptr, location: []int) {
 		grid_distribute_at_sash((cast(^Editors)data).grid, location)
