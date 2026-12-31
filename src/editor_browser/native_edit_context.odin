@@ -63,6 +63,7 @@ Native_Edit_Context :: struct {
 	owner_id:                  string, // borrowed
 	view_controller:           ^View_Controller,
 	screen_reader_support:     Screen_Reader_Support,
+	accessible_text:           Editor_Accessible_Text,
 	listeners:                 base.Disposable_Store,
 	primary_selection:         ec.Selection, // in model coordinates
 	has_focus:                 bool, // `FocusTracker.isFocused`
@@ -93,7 +94,6 @@ edit_context_create :: proc(
 	view_controller: ^View_Controller,
 	visible_range_provider: Visible_Range_Provider,
 ) -> ^Edit_Context {
-	_ = visible_range_provider // only for requests between two frames, which the platform does not make
 	n := new(Native_Edit_Context)
 	view_part_init(&n.part, n, ctx)
 	n.owner_id = owner_id
@@ -112,6 +112,7 @@ edit_context_create :: proc(
 	update_dom_attributes(n)
 	dom.append_child(overflow_guard, node)
 	screen_reader_support_init(&n.screen_reader_support, node, ctx, view_controller)
+	editor_accessible_text_init(&n.accessible_text, node, overflow_guard, ctx, view_controller, visible_range_provider, &n.primary_selection)
 
 	n.focus = proc(data: rawptr) {
 		c := cast(^Native_Edit_Context)data
@@ -147,10 +148,14 @@ edit_context_create :: proc(
 	}
 	// true for inline decorations that can end up relayouting text
 	n.on_decorations_changed = proc(_: rawptr, _: ec.View_Decorations_Changed_Event) -> bool {return true}
-	n.on_flushed = proc(_: rawptr, _: ec.View_Flushed_Event) -> bool {return true}
-	n.on_lines_changed = proc(_: rawptr, _: ec.View_Lines_Changed_Event) -> bool {return true}
-	n.on_lines_deleted = proc(_: rawptr, _: ec.View_Lines_Deleted_Event) -> bool {return true}
-	n.on_lines_inserted = proc(_: rawptr, _: ec.View_Lines_Inserted_Event) -> bool {return true}
+	text_changed :: proc(data: rawptr) -> bool {
+		dom.accessible_changed((cast(^Native_Edit_Context)data).dom_node, .Value)
+		return true
+	}
+	n.on_flushed = proc(data: rawptr, _: ec.View_Flushed_Event) -> bool {return text_changed(data)}
+	n.on_lines_changed = proc(data: rawptr, _: ec.View_Lines_Changed_Event) -> bool {return text_changed(data)}
+	n.on_lines_deleted = proc(data: rawptr, _: ec.View_Lines_Deleted_Event) -> bool {return text_changed(data)}
+	n.on_lines_inserted = proc(data: rawptr, _: ec.View_Lines_Inserted_Event) -> bool {return text_changed(data)}
 	n.on_scroll_changed = proc(_: rawptr, _: ec.View_Scroll_Changed_Event) -> bool {return true}
 	n.on_zones_changed = proc(_: rawptr, _: ec.View_Zones_Changed_Event) -> bool {return true}
 
@@ -192,6 +197,7 @@ destroy :: proc(data: rawptr) {
 	base.mutable_disposable_destroy(&n.end_timer)
 	base.store_destroy(&n.listeners)
 	screen_reader_support_destroy(&n.screen_reader_support)
+	editor_accessible_text_destroy(&n.accessible_text)
 	dom.destroy(n.dom_node)
 	base.text_delete_utf16(n.composed_text)
 	delete(n.decorations)
@@ -203,6 +209,7 @@ destroy :: proc(data: rawptr) {
 update_dom_attributes :: proc(n: ^Native_Edit_Context) {
 	buffer: [24]u8
 	dom.set_attribute(n.dom_node, "tabindex", fmt.bprint(buffer[:], n.ctx.configuration.options.tab_index))
+	dom.set_attribute(n.dom_node, "aria-readonly", "true" if n.ctx.configuration.options.read_only else "false")
 }
 
 // ---- Registry
@@ -507,6 +514,7 @@ on_cursor_state_changed :: proc(data: rawptr, e: ec.View_Cursor_State_Changed_Ev
 	n := cast(^Native_Edit_Context)data
 	n.primary_selection = e.model_selections[0] if len(e.model_selections) > 0 else ec.selection_create(1, 1, 1, 1)
 	screen_reader_support_on_cursor_state_changed(&n.screen_reader_support, e)
+	dom.accessible_changed(n.dom_node, .Selection)
 	if n.composing && !n.is_editing && !n.abandoned && len(n.composed_text) > 0 {
 		if _, ok := get_composition_offset(n); !ok {
 			// The cursor left the composition, e.g. by a click. Upstream moves the selection of the EditContext, which makes the browser

@@ -1,27 +1,32 @@
-// Accessibility: roles, names and states as the ARIA attributes and HTML semantics define them, and a tree snapshot for a native
-// accessibility bridge. The attributes themselves live on the elements (role, aria-*).
+// Accessibility: roles, names and descriptions as the ARIA attributes and HTML semantics define them. The attributes themselves live on the
+// elements (role, aria-*). The tree that assistive technology sees is in accessibility_tree.odin.
 package dom
 
 import "core:strconv"
 import "core:strings"
 import "hc:base"
+import "hc:gfx"
 
-Role :: enum u8 {
-	None, Generic, Alert, Alertdialog, Application, Article, Banner, Button, Cell, Checkbox, Code, Columnheader, Combobox, Complementary,
-	Contentinfo, Dialog, Document, Form, Grid, Gridcell, Group, Heading, Img, Link, List, Listbox, Listitem, Log, Main, Menu, Menubar,
-	Menuitem, Menuitemcheckbox, Menuitemradio, Navigation, Note, Option, Paragraph, Presentation, Progressbar, Radio, Radiogroup, Region, Row,
-	Rowgroup, Rowheader, Scrollbar, Search, Searchbox, Separator, Slider, Spinbutton, Status, Switch, Tab, Table, Tablist, Tabpanel, Textbox,
-	Timer, Toolbar, Tooltip, Tree, Treegrid, Treeitem, Text,
-}
+Role :: gfx.Accessible_Role
+Tristate :: gfx.Tristate
 
-Tristate :: enum u8 { Undefined, False, True, Mixed }
+@(private = "file")
+role_names: map[string]Role
 
 // el.role after HTML semantics.
 role_of :: proc(el: ^Element) -> Role {
-	if v, ok := get_attribute(el, "role"); ok do for name in strings.fields(v, context.temp_allocator) {
-		if name == "none" do return .Presentation
-		if name == "image" do return .Img
-		for r in Role do if r != .None && r != .Text && enum_css_name(r) == name do return r
+	if v, ok := get_attribute(el, "role"); ok {
+		if role_names == nil {
+			role_names = make(map[string]Role, 128, heap())
+			for r in Role do if r != .None && r != .Text do role_names[strings.clone(enum_css_name(r), heap())] = r
+			role_names["none"], role_names["image"] = .Presentation, .Img
+		}
+		rest := v
+		for name in strings.fields_iterator(&rest) do if r, known := role_names[name]; known {
+			// A focusable element cannot be taken out of the tree
+			if r == .Presentation && is_tab_stop(el) do return .Generic
+			return r
+		}
 	}
 	switch atom_string(el.tag) {
 	case "a": return has_attribute(el, "href") ? .Link : .Generic
@@ -86,183 +91,167 @@ set_aria_int :: proc(el: ^Element, name: string, value: int) {
 	set_attribute(el, name, strconv.write_int(buf[:], i64(value), 10))
 }
 
-@(private = "file")
-append_name :: proc(out: ^strings.Builder, n: ^Node, depth: int) {
-	if depth > 32 do return
-	add :: proc(out: ^strings.Builder, s: string) {
-		t := strings.trim_space(s)
-		if t == "" do return
-		if strings.builder_len(out^) > 0 do strings.write_byte(out, ' ')
-		strings.write_string(out, t)
+// Whether Tab reaches the element, as far as its attributes tell.
+@(private)
+is_tab_stop :: proc(el: ^Element) -> bool {
+	index, ok := aria_int(el, "tabindex")
+	return ok && index >= 0
+}
+
+// Icon fonts use private characters, which nobody can read out.
+@(private)
+readable_text :: proc(units: []u16, allocator := context.temp_allocator) -> string {
+	private := false
+	for u in units do if u >= 0xE000 && u <= 0xF8FF || u >= 0xDB80 && u <= 0xDBFF {
+		private = true
+		break
 	}
+	if !private do return base.utf16_to_string(string16(units), allocator)
+	out := make([dynamic]u16, 0, len(units), context.temp_allocator)
+	for i := 0; i < len(units); i += 1 {
+		u := units[i]
+		if u >= 0xE000 && u <= 0xF8FF do continue
+		if u >= 0xDB80 && u <= 0xDBFF { // planes 15 and 16
+			i += 1
+			continue
+		}
+		append(&out, u)
+	}
+	return base.utf16_to_string(string16(out[:]), allocator)
+}
+
+@(private = "file")
+Name_Builder :: struct { out: strings.Builder, gap: bool, seen: [dynamic]^Node }
+
+@(private = "file")
+name_add :: proc(b: ^Name_Builder, s: string) {
+	// White space collapses; that at the edges of blocks is dropped.
+	for r in s {
+		if r == ' ' || r == '\n' || r == '\t' || r == '\r' || r == 0xA0 {
+			b.gap = true
+			continue
+		}
+		if b.gap && strings.builder_len(b.out) > 0 do strings.write_byte(&b.out, ' ')
+		b.gap = false
+		strings.write_rune(&b.out, r)
+	}
+}
+
+// Steps 2A to 2I of the accessible name computation for one node. `referenced`: the start of a traversal through aria-labelledby, which
+// also reads hidden nodes. `top`: the element whose name is computed.
+@(private = "file")
+name_visit :: proc(b: ^Name_Builder, n: ^Node, top, in_reference: bool, depth := 0) {
+	if depth > 64 do return
 	if n.kind == .Text {
-		add(out, base.utf16_to_string(string16(n.text), context.temp_allocator))
+		name_add(b, readable_text(n.text))
 		return
 	}
-	if n.kind != .Element || .Generated in n.flags || n.style != nil && (n.style.display == .None || n.style.visibility != .Visible) do return
-	if aria_bool(n, "aria-hidden") == .True do return
-	if depth > 0 do if v, ok := get_attribute(n, "aria-label"); ok && v != "" {
-		add(out, v)
+	if n.kind != .Element || .Generated in n.flags do return
+	hidden := n.style == nil || n.style.display == .None || n.style.visibility != .Visible || aria_bool(n, "aria-hidden") == .True
+	if hidden && !in_reference do return
+	for s in b.seen do if s == n do return
+	append(&b.seen, n)
+	block := false
+	if n.style != nil && n.style.display != .Inline && n.style.display != .Contents do block = true
+	if p := flat_parent(n); !block && p != nil && p.style != nil {
+		block = p.style.display == .Flex || p.style.display == .Grid || p.style.display == .Inline_Flex || p.style.display == .Inline_Grid
+	}
+	if block do b.gap = true
+	defer if block do b.gap = true
+	if !top || in_reference && depth == 0 {
+		if v := strings.trim_space(get_attribute(n, "aria-label")); v != "" {
+			name_add(b, v)
+			return
+		}
+	}
+	if !top && n.rare != nil && n.rare.control != nil { // a control inside of a label
+		if is_text(n.rare.control) && n.rare.control.kind != .Password do name_add(b, readable_text(n.rare.control.value[:]))
 		return
 	}
 	if v, ok := get_attribute(n, "alt"); ok {
-		add(out, v)
+		name_add(b, v)
 		return
 	}
+	before := strings.builder_len(b.out)
 	it := flat_iter(n)
-	for c in flat_next(&it) do append_name(out, c, depth + 1)
+	for c in flat_next(&it) do name_visit(b, c, false, in_reference, depth + 1)
+	if !top && strings.builder_len(b.out) == before do name_add(b, get_attribute(n, "title"))
+}
+
+@(private = "file")
+name_builder :: proc(allocator := context.temp_allocator) -> Name_Builder {
+	return {out = strings.builder_make(allocator), seen = make([dynamic]^Node, 0, 16, context.temp_allocator)}
+}
+
+// The text that `n` shows, as a name would have it.
+accessible_content :: proc(n: ^Node, allocator := context.temp_allocator) -> string {
+	b := name_builder(allocator)
+	name_visit(&b, n, true, false)
+	return strings.to_string(b.out)
 }
 
 @(private = "file")
 text_of_ids :: proc(el: ^Element, ids: string) -> string {
-	out := strings.builder_make(context.temp_allocator)
-	for id in strings.fields(ids, context.temp_allocator) do if n := get_element_by_id(root_node(el), id); n != nil {
-		if v, ok := get_attribute(n, "aria-label"); ok {
-			if strings.builder_len(out) > 0 do strings.write_byte(&out, ' ')
-			strings.write_string(&out, v)
-		} else do append_name(&out, n, 0)
+	b := name_builder()
+	rest := ids
+	for id in strings.fields_iterator(&rest) do if n := get_element_by_id(root_node(el), id); n != nil {
+		b.gap = true
+		clear(&b.seen)
+		name_visit(&b, n, n == el, true)
 	}
-	return strings.to_string(out)
+	return strings.to_string(b.out)
 }
 
-// Accessible name: aria-labelledby, aria-label, <label>, content for roles that allow it, title, placeholder.
-accessible_name :: proc(el: ^Element, allocator := context.temp_allocator) -> string {
-	if ids, ok := get_attribute(el, "aria-labelledby"); ok do if s := text_of_ids(el, ids); s != "" do return strings.clone(s, allocator)
-	if v, ok := get_attribute(el, "aria-label"); ok && v != "" do return strings.clone(v, allocator)
+// Roles that take their name from their content.
+@(private)
+names_from_content :: proc(role: Role) -> bool {
+	#partial switch role {
+	case .Button, .Cell, .Checkbox, .Columnheader, .Gridcell, .Heading, .Link, .Menuitem, .Menuitemcheckbox, .Menuitemradio, .Option, .Radio, .Row,
+	     .Rowheader, .Switch, .Tab, .Tooltip, .Treeitem, .Img: // a drawing can have a <title>
+		return true
+	}
+	return false
+}
+
+@(private = "file")
+Name_Origin :: enum u8 { None, Labelledby, Label, Native_Label, Content, Title, Placeholder }
+
+@(private = "file")
+compute_name :: proc(el: ^Element, allocator := context.temp_allocator) -> (name: string, origin: Name_Origin) {
+	if ids, ok := get_attribute(el, "aria-labelledby"); ok do if s := text_of_ids(el, ids); s != "" do return strings.clone(s, allocator), .Labelledby
+	if v := strings.trim_space(get_attribute(el, "aria-label")); v != "" do return strings.clone(v, allocator), .Label
 	if el.rare != nil && el.rare.control != nil {
 		root := root_node(el)
-		for n := root; n != nil; n = next_node(n, root) do if n.kind == .Element && atom_string(n.tag) == "label" {
-			if el.id != 0 && get_attribute(n, "for") == atom_string(el.id) || contains(n, el) {
-				out := strings.builder_make(allocator)
-				append_name(&out, n, 0)
-				return strings.to_string(out)
-			}
+		label := atom("label")
+		b := name_builder(allocator)
+		for n := root; n != nil; n = next_node(n, root) do if n.kind == .Element && n.tag == label {
+			if el.id != 0 && get_attribute(n, "for") == atom_string(el.id) || contains(n, el) do name_visit(&b, n, false, false)
 		}
+		if strings.builder_len(b.out) > 0 do return strings.to_string(b.out), .Native_Label
 	}
-	#partial switch role_of(el) {
-	case .Button, .Cell, .Checkbox, .Columnheader, .Gridcell, .Heading, .Link, .Menuitem, .Menuitemcheckbox, .Menuitemradio, .Option, .Radio, .Row,
-	     .Rowheader, .Switch, .Tab, .Tooltip, .Treeitem, .Img:
-		out := strings.builder_make(allocator)
-		append_name(&out, el, 0)
-		if strings.builder_len(out) > 0 do return strings.to_string(out)
-	}
-	if v, ok := get_attribute(el, "title"); ok do return strings.clone(v, allocator)
-	return strings.clone(get_attribute(el, "placeholder"), allocator)
+	if names_from_content(role_of(el)) do if s := accessible_content(el, allocator); s != "" do return s, .Content
+	if v := strings.trim_space(get_attribute(el, "title")); v != "" do return strings.clone(v, allocator), .Title
+	if v := strings.trim_space(get_attribute(el, "placeholder")); v != "" do return strings.clone(v, allocator), .Placeholder
+	return "", .None
 }
 
+// The accessible name (WAI-ARIA accname 1.2): aria-labelledby, aria-label, <label>, the content for roles that allow it, title, placeholder.
+accessible_name :: proc(el: ^Element, allocator := context.temp_allocator) -> string {
+	name, _ := compute_name(el, allocator)
+	return name
+}
+
+// aria-describedby, aria-description, or the title if that is not the name.
 accessible_description :: proc(el: ^Element, allocator := context.temp_allocator) -> string {
-	if ids, ok := get_attribute(el, "aria-describedby"); ok do return strings.clone(text_of_ids(el, ids), allocator)
-	return strings.clone(get_attribute(el, "aria-description"), allocator)
+	if ids, ok := get_attribute(el, "aria-describedby"); ok do if s := text_of_ids(el, ids); s != "" do return strings.clone(s, allocator)
+	if v, ok := get_attribute(el, "aria-description"); ok do return strings.clone(v, allocator)
+	title := strings.trim_space(get_attribute(el, "title"))
+	if title == "" do return ""
+	name, origin := compute_name(el)
+	return strings.clone(title, allocator) if origin != .Title && name != title else ""
 }
 
-// One node of the snapshot. Strings belong to the allocator of accessibility_tree.
-A11y_Node :: struct {
-	node:        ^Node, // element or, for role Text, text node; do not keep it over mutations
-	parent:      int, // index, -1 for the root
-	role:        Role,
-	name:        string,
-	description: string,
-	value:       string, // text controls, sliders (aria-valuetext or aria-valuenow)
-	bounds:      Box, // viewport coordinates
-	level:       int, // headings and tree items
-	pos_in_set, set_size: int,
-	expanded, selected, checked, pressed, current: Tristate,
-	disabled, focused, focusable, modal, multiline, read_only: bool,
-	active_descendant: ^Element,
-}
-
-// Flat, preorder snapshot of the exposed nodes below `root`. Generic containers without a name are skipped.
-accessibility_tree :: proc(root: ^Node, allocator := context.allocator) -> []A11y_Node {
-	layout_flush(root.doc)
-	out := make([dynamic]A11y_Node, 0, 128, allocator)
-	visit :: proc(n: ^Node, parent: int, out: ^[dynamic]A11y_Node, leaf: bool) {
-		it := flat_iter(n)
-		for c in flat_next(&it) {
-			if c.kind == .Text {
-				if leaf || c.parent == nil do continue
-				text := strings.trim_space(base.utf16_to_string(string16(c.text), context.temp_allocator))
-				if text == "" || c.ifc == nil do continue
-				append(out, A11y_Node{node = c, parent = parent, role = .Text, name = strings.clone(text, out.allocator), bounds = get_range_bounding_rect(range_of_text(c, 0, len(c.text)))})
-				continue
-			}
-			if c.kind != .Element || c.style == nil || c.style.display == .None || aria_bool(c, "aria-hidden") == .True do continue
-			if .Generated in c.flags do continue
-			role := role_of(c)
-			at := parent
-			hidden := c.style.visibility != .Visible
-			live := has_attribute(c, "aria-live") || has_attribute(c, "aria-label") || has_attribute(c, "aria-labelledby")
-			if !hidden && role != .None && role != .Presentation && (role != .Generic || live || is_focusable(c, false)) {
-				append(out, describe(c, role, parent, out.allocator))
-				at = len(out) - 1
-			}
-			// The name of these roles already covers their content.
-			covers := role == .Button || role == .Checkbox || role == .Radio || role == .Switch || role == .Option || role == .Tab || role == .Menuitem ||
-			          role == .Menuitemcheckbox || role == .Menuitemradio || role == .Img
-			visit(c, at, out, leaf || covers || hidden)
-		}
-	}
-	if root.kind == .Element do append(&out, describe(root, role_of(root), -1, allocator))
-	visit(root, len(out) - 1, &out, false)
-	return out[:]
-}
-
-@(private = "file")
-describe :: proc(c: ^Element, role: Role, parent: int, allocator := context.allocator) -> A11y_Node {
-	a := A11y_Node{
-		node = c, parent = parent, role = role, name = accessible_name(c, allocator), description = accessible_description(c, allocator),
-		bounds = get_bounding_client_rect(c), expanded = aria_bool(c, "aria-expanded"), selected = aria_bool(c, "aria-selected"),
-		checked = aria_bool(c, "aria-checked"), pressed = aria_bool(c, "aria-pressed"), disabled = .Disabled in c.state || aria_bool(c, "aria-disabled") == .True,
-		focused = c.doc.focus == c, focusable = is_focusable(c, false), modal = aria_bool(c, "aria-modal") == .True,
-		multiline = aria_bool(c, "aria-multiline") == .True, read_only = aria_bool(c, "aria-readonly") == .True,
-	}
-	if v, ok := get_attribute(c, "aria-current"); ok do a.current = v == "false" ? .False : .True
-	a.level, _ = aria_int(c, "aria-level")
-	tag := atom_string(c.tag)
-	if a.level == 0 && role == .Heading && len(tag) == 2 && tag[0] == 'h' do a.level = int(tag[1] - '0')
-	a.pos_in_set, _ = aria_int(c, "aria-posinset")
-	a.set_size, _ = aria_int(c, "aria-setsize")
-	if id, ok := get_attribute(c, "aria-activedescendant"); ok do a.active_descendant = get_element_by_id(root_node(c), id)
-	if v, ok := get_attribute(c, "aria-valuetext"); ok do a.value = strings.clone(v, allocator)
-	else if w, has := get_attribute(c, "aria-valuenow"); has do a.value = strings.clone(w, allocator)
-	if c.rare != nil && c.rare.control != nil {
-		k := c.rare.control
-		if k.kind == .Text do a.value = base.utf16_to_string(string16(k.value[:]), allocator)
-		if k.kind == .Checkbox || k.kind == .Radio do a.checked = .Checked in c.state ? .True : .False
-		a.multiline = k.multiline
-		a.read_only = k.read_only || a.read_only
-	}
-	return a
-}
-
-accessibility_tree_destroy :: proc(tree: []A11y_Node, allocator := context.allocator) {
-	for n in tree {
-		delete(n.name, allocator)
-		delete(n.description, allocator)
-		delete(n.value, allocator)
-	}
-	delete(tree, allocator)
-}
-
-@(private = "file")
-Announcement :: struct { doc: ^Document, call: proc(data: rawptr, text: string, assertive: bool), data: rawptr }
-
-@(private = "file")
-announcers: [dynamic]Announcement
-
-// Receives texts for the screen reader. One receiver per document; nil removes it.
-set_announcer :: proc(d: ^Document, data: rawptr, call: proc(data: rawptr, text: string, assertive: bool)) {
-	if announcers.allocator.procedure == nil do announcers.allocator = heap()
-	for a, i in announcers do if a.doc == d {
-		unordered_remove(&announcers, i)
-		break
-	}
-	if call != nil do append(&announcers, Announcement{d, call, data})
-}
-
-// aria.alert(text) / aria.status(text)
+// aria.alert(text) / aria.status(text): the screen reader says it, at once or when the user is idle.
 announce :: proc(d: ^Document, text: string, assertive := false) {
-	for a in announcers do if a.doc == d {
-		a.call(a.data, text, assertive)
-		return
-	}
+	if d.host.announce != nil && strings.trim_space(text) != "" do d.host.announce(d.host.data, text, assertive)
 }

@@ -4,6 +4,7 @@ package platform_ui
 import "hc:base"
 import "hc:base_ui"
 import "hc:dom"
+import "hc:gfx"
 import "hc:platform"
 
 @(private = "file")
@@ -53,6 +54,14 @@ accessibility_service_create :: proc(services: ^platform.Services) -> ^Workbench
 	s.alert = proc(_: rawptr, message: string) {base_ui.aria_alert(message)}
 	s.status = proc(_: rawptr, message: string) {base_ui.aria_status(message)}
 
+	// `editor.accessibilitySupport: auto` follows the screen reader. Without one it stays unknown: other clients of the accessibility tree
+	// may be there, so editors must not call themselves inaccessible.
+	s.support = .Enabled if gfx.screen_reader_is_running() else .Unknown
+	gfx.screen_reader_subscribe(s, proc(data: rawptr, running: bool) {
+		s := (^Workbench_Accessibility_Service)(data)
+		s.set_accessibility_support(s, .Enabled if running else .Unknown)
+	})
+
 	c := services.configuration
 	s.mode_enabled = platform.raw_context_key_bind_to(platform.CONTEXT_ACCESSIBILITY_MODE_ENABLED, services.context_keys)
 	s.config_support = read_accessibility_support(c)
@@ -89,6 +98,7 @@ accessibility_service_create :: proc(services: ^platform.Services) -> ^Workbench
 accessibility_service_destroy :: proc(s: ^Workbench_Accessibility_Service) {
 	if s == nil do return
 	if s.services.accessibility == &s.service do s.services.accessibility = nil
+	gfx.screen_reader_unsubscribe(s)
 	base.store_destroy(&s.store)
 	base.emitter_destroy(&s.on_did_change_link_underlines)
 	platform.accessibility_service_destroy_events(&s.service)

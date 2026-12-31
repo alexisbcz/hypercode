@@ -89,6 +89,7 @@ focus_forget :: proc(d: ^Document) {
 	d.composition_target = nil
 	if .Destroyed not_in el.flags do set_focus_states(el, false, false)
 	control_focus_changed(el, false)
+	accessible_focus_moved(d)
 }
 
 @(private)
@@ -112,6 +113,7 @@ focus_element :: proc(el: ^Element, visible, scroll: bool, doc: ^Document = nil)
 		if d.focus != nil || el == nil || .Destroyed in el.flags do return // a listener moved the focus
 	}
 	d.focus = el
+	accessible_focus_moved(d)
 	keyboard := visible || el.rare != nil && el.rare.control != nil
 	set_focus_states(el, d.window_focused, keyboard)
 	control_focus_changed(el, true)
@@ -132,6 +134,7 @@ focus_element :: proc(el: ^Element, visible, scroll: bool, doc: ^Document = nil)
 window_focus_changed :: proc(d: ^Document, focused: bool) {
 	if d.window_focused == focused do return
 	d.window_focused = focused
+	accessible_focus_moved(d)
 	el := d.focus
 	if el != nil {
 		set_focus_states(el, focused, focused && (.Focus_Visible in el.state || d.focus_visible || el.rare != nil && el.rare.control != nil))
