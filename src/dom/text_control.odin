@@ -27,6 +27,7 @@ Text_Control :: struct {
 	typing:     bool, // the last step can be extended
 	committed:  []u16, // value when the focus came, for `change`
 	caret_on:   bool,
+	blinks:     int, // since the caret last moved
 	timer:      base.Timer,
 	word_anchor: [2]int, // unit selected by a double or triple click
 	granularity: int,
@@ -732,6 +733,8 @@ control_wheel :: proc(n: ^Node, dx, dy: f64) -> bool {
 
 @(private = "file")
 BLINK :: 530.0
+@(private = "file")
+BLINK_LIMIT :: 20 // then the caret stays on, so that an idle window draws nothing
 
 @(private = "file")
 caret_restart :: proc(n: ^Node) {
@@ -739,6 +742,7 @@ caret_restart :: proc(n: ^Node) {
 	base.clear_timeout(c.timer)
 	c.timer = 0
 	c.caret_on = true
+	c.blinks = 0
 	mark_paint(n)
 	accessible_changed(n, .Selection)
 	if n.doc.focus == n && n.doc.window_focused do c.timer = base.set_timeout(BLINK, n, caret_blink)
@@ -750,7 +754,8 @@ caret_blink :: proc(data: rawptr) {
 	c := n.rare.control
 	c.caret_on = !c.caret_on
 	mark_paint(n)
-	c.timer = base.set_timeout(BLINK, n, caret_blink)
+	c.blinks += 1
+	c.timer = 0 if c.blinks >= BLINK_LIMIT && c.caret_on else base.set_timeout(BLINK, n, caret_blink)
 }
 
 @(private)

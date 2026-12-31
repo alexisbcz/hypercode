@@ -76,7 +76,7 @@ $program = Join-Path $build 'Hypercode.exe'
 $options = if ($What -eq 'debug') { '-debug', '-o:none' } else { '-o:speed', '-use-separate-modules' }
 Write-Output "building $What"
 # The manifest is a resource; the linker must not add one of its own
-odin build (Join-Path $root 'src\app') $collection "-out:$program" '-subsystem:windows' "-resource:$resources" '-extra-linker-flags:/MANIFEST:NO' @options
+odin build (Join-Path $root 'src\app') $collection "-out:$program" '-subsystem:windows' "-resource:$resources" '-extra-linker-flags:/MANIFEST:NO' '-define:DEFAULT_TEMP_ALLOCATOR_BACKING_SIZE=262144' @options
 if ($LASTEXITCODE -ne 0) { Die 'the program was not built' }
 Copy-Item (Join-Path $assets 'licenses.md') $build
 Write-Output "made $program ($What, version $version)"

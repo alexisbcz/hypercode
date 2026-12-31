@@ -43,8 +43,8 @@ mkdir -p "$build"
 echo "building $what"
 # One module per package: see scripts/build.sh
 case "$what" in
-	debug) odin build "$root/src/app" -collection:hc="$root/src" -out:"$build/Hypercode" -debug -o:none ${HYPERCODE_ODIN_FLAGS:-} ;;
-	release) odin build "$root/src/app" -collection:hc="$root/src" -out:"$build/Hypercode" -o:speed -use-separate-modules ${HYPERCODE_ODIN_FLAGS:-} ;;
+	debug) odin build "$root/src/app" -collection:hc="$root/src" -out:"$build/Hypercode" -define:DEFAULT_TEMP_ALLOCATOR_BACKING_SIZE=262144 -debug -o:none ${HYPERCODE_ODIN_FLAGS:-} ;;
+	release) odin build "$root/src/app" -collection:hc="$root/src" -out:"$build/Hypercode" -define:DEFAULT_TEMP_ALLOCATOR_BACKING_SIZE=262144 -o:speed -use-separate-modules ${HYPERCODE_ODIN_FLAGS:-} ;;
 esac
 cp "$assets/dev.hypercode.app.desktop" "$build/"
 cp "$assets/Hypercode.png" "$build/dev.hypercode.app.png"

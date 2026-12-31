@@ -101,6 +101,10 @@ CSS :: `
 
 @(private = "file")
 BLINK_INTERVAL :: 500
+// After 10 seconds without a cursor change the cursor stays on. Each blink draws a frame, and while frames keep coming the
+// graphics driver holds on to over 100 MB that it frees after about a second of rest.
+@(private = "file")
+BLINK_LIMIT :: 20
 
 // Renders the primary cursor and the secondary ones. The view owns it: end it with view_part_destroy.
 View_Cursors :: struct {
@@ -116,6 +120,7 @@ View_Cursors :: struct {
 	editor_has_focus:            bool,
 	start_cursor_blink_animation: base.Timeout_Timer,
 	cursor_flat_blink_interval:  base.Interval_Timer,
+	blink_count:                 int,
 	primary_cursor:              ^View_Cursor,
 	secondary_cursors:           [dynamic]^View_Cursor,
 	last_render_data:            [dynamic]View_Cursor_Render_Data,
@@ -279,6 +284,7 @@ update_blinking :: proc(v: ^View_Cursors) {
 	blinking_style := get_cursor_blinking(v)
 	set_visible(v, blinking_style != .Hidden)
 	v.blinking_enabled = false
+	v.blink_count = 0
 	update_dom_class_name(v)
 
 	#partial switch blinking_style {
@@ -288,6 +294,8 @@ update_blinking :: proc(v: ^View_Cursors) {
 		base.interval_timer_cancel_and_set(&v.cursor_flat_blink_interval, v, proc(data: rawptr) {
 			v := cast(^View_Cursors)data
 			set_visible(v, !v.is_visible)
+			v.blink_count += 1
+			if v.blink_count >= BLINK_LIMIT && v.is_visible do base.interval_timer_cancel(&v.cursor_flat_blink_interval)
 		}, BLINK_INTERVAL)
 	case:
 		base.timeout_timer_set_if_not_set(&v.start_cursor_blink_animation, v, proc(data: rawptr) {

@@ -36,12 +36,15 @@ if [ "$check" = yes ]; then
 	"$root/scripts/check.sh" || die "type errors, nothing was built"
 fi
 
+# Every thread keeps one block of temporary memory; the default is 4 MB. The main thread asks for more in src/app/main.odin
+temporary=-define:DEFAULT_TEMP_ALLOCATOR_BACKING_SIZE=262144
+
 compile() { # name, options
 	name=$1
 	shift
 	mkdir -p "$build/$name"
 	echo "building $name"
-	odin build "$root/src/app" -collection:hc="$root/src" -out:"$build/$name/Hypercode" -minimum-os-version:"$minimum" "$@"
+	odin build "$root/src/app" -collection:hc="$root/src" -out:"$build/$name/Hypercode" -minimum-os-version:"$minimum" "$temporary" "$@"
 	last=$name
 }
 

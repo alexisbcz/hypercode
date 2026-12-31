@@ -64,7 +64,7 @@ Renderer :: struct {
 @(private = "file")
 BLINK_INTERVAL :: 600 // ms
 @(private = "file")
-BLINK_IDLE_TIMEOUT :: 5 * time.Minute
+BLINK_IDLE_TIMEOUT :: 10 * time.Second // like the cursor of the editor, see BLINK_LIMIT there
 
 @(private)
 renderer_init :: proc(v: ^Terminal_View) {

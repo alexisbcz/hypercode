@@ -1,6 +1,7 @@
 // Hypercode: the program. It joins the feature packages and hands over to the workbench.
 package app
 
+import "base:runtime"
 import "core:os"
 import _ "hc:diffs" // first: the compiler then checks its types in an order that works
 @(require) import "hc:base"
@@ -8,6 +9,7 @@ import _ "hc:diffs" // first: the compiler then checks its types in an order tha
 import wb "hc:workbench"
 
 main :: proc() {
+	init_global_temporary_allocator(4 * runtime.Megabyte) // a frame may need that much; other threads start small, see scripts/build.sh
 	when ODIN_OS == .Windows {
 		base.win_crash_report_install() // only in debug builds
 		base.win_read_arguments()
