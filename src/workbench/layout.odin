@@ -571,7 +571,10 @@ layout_relayout :: proc(w: ^Workbench) {
 	if l.rects[.Activity_Bar].w > 0 do activity_bar_layout(w, l.rects[.Activity_Bar].h)
 	for location in View_Container_Location {
 		r := l.rects[location_part(location)]
-		if r.w > 0 && w.views.parts[location] != nil do composite_part_layout(w.views.parts[location], r.w, r.h)
+		if r.w <= 0 || w.views.parts[location] == nil do continue
+		// Without the border to the editors, which is one pixel wide
+		if location != .Panel || is_column(l, .Panel) do composite_part_layout(w.views.parts[location], max(0, r.w - 1), r.h)
+		else do composite_part_layout(w.views.parts[location], r.w, max(0, r.h - 1))
 	}
 	if r := l.rects[.Editor]; w.editors.layout != nil && r.w > 0 && r.h > 0 do w.editors.layout(w.editors.data, r.w, r.h)
 	for sash, part in l.sashes do if sash != nil {

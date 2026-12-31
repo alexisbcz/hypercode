@@ -28,6 +28,21 @@ CSS :: `
 	overflow: hidden;
 	cursor: text;
 }
+.monaco-workbench .terminal-view .terminal-screen:focus {
+	outline: none;
+}
+.monaco-workbench.hc-black .terminal-view .terminal-screen:focus::before,
+.monaco-workbench.hc-light .terminal-view .terminal-screen:focus::before {
+	content: "";
+	position: absolute;
+	left: 0;
+	top: 0;
+	right: 0;
+	bottom: 0;
+	z-index: 32;
+	pointer-events: none;
+	border: 1px solid var(--terminal-contrast-border);
+}
 .terminal-grid {
 	position: absolute;
 	pointer-events: none;
