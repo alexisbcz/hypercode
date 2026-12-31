@@ -483,9 +483,9 @@ show_exclude_options :: proc(_: rawptr, services: ^platform.Services, args: []an
 	}
 	add(p, DISABLE_BY_REASON[kind].title).setting = DISABLE_BY_REASON[kind].setting
 
-	items := make([]^pui.Quick_Pick_Item, len(p.options), p2_heap())
+	items := make([]pui.Quick_Pick_Item, len(p.options), context.temp_allocator)
 	for option, i in p.options do items[i] = option
-	picks := base.promise_resolved(items, proc(value: []^pui.Quick_Pick_Item) {delete(value, p2_heap())})
+	picks := pui.quick_pick_items_promise(items)
 	picking := pui.quick_input_service_pick(quick_input, picks, {title = CONFIGURE_OPTIONS})
 	base.promise_release(picks)
 	base.promise_then(picking, p, proc(data: rawptr, result: pui.Quick_Pick_Result, err: base.Error) {

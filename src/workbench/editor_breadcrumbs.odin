@@ -29,6 +29,7 @@ Crumb :: struct {
 	id:    string, // owned; of a symbol
 	icon:  base.Theme_Icon, // of a symbol
 	view:  File_Icon_View,
+	icons: int, // Editor_Breadcrumbs.icons when it was made
 }
 
 @(private)
@@ -46,6 +47,7 @@ Editor_Breadcrumbs :: struct {
 	store:      base.Disposable_Store,
 	model_path: string, // owned; what the items show, to do nothing when it is the same
 	destroyed:  bool,
+	icons:      int, // counts changes of the icon theme
 }
 
 @(private = "file")
@@ -162,6 +164,14 @@ editor_breadcrumbs_update :: proc(b: ^Editor_Breadcrumbs) {
 	} else if editor != nil && b.outline == nil && b.token == nil && b.timer == 0 {
 		request_outline(b)
 	}
+	render(b)
+}
+
+// Another icon theme: all items are made again.
+@(private)
+editor_breadcrumbs_icons_changed :: proc(b: ^Editor_Breadcrumbs) {
+	b.icons += 1
+	sh_assign(&b.model_path, "")
 	render(b)
 }
 
@@ -313,7 +323,7 @@ render :: proc(b: ^Editor_Breadcrumbs) {
 		destroy = crumb_destroy,
 		equals  = proc(data: rawptr, other: base_ui.Breadcrumbs_Item) -> bool {
 			x, y := cast(^Crumb)data, cast(^Crumb)other.data
-			return x == y || (x.kind == y.kind && x.name == y.name && x.id == y.id && x.uri.path == y.uri.path && x.uri.scheme == y.uri.scheme && x.icon == y.icon)
+			return x == y || (x.kind == y.kind && x.name == y.name && x.id == y.id && x.uri.path == y.uri.path && x.uri.scheme == y.uri.scheme && x.icon == y.icon && x.icons == y.icons)
 		},
 		render  = crumb_render,
 	}
@@ -324,7 +334,7 @@ render :: proc(b: ^Editor_Breadcrumbs) {
 @(private = "file")
 crumb_create :: proc(b: ^Editor_Breadcrumbs, kind: Crumb_Kind, name: string) -> ^Crumb {
 	c := sh_new(Crumb)
-	c.owner, c.kind, c.name = b, kind, sh_clone(name)
+	c.owner, c.kind, c.name, c.icons = b, kind, sh_clone(name), b.icons
 	return c
 }
 
@@ -347,7 +357,7 @@ crumb_render :: proc(data: rawptr, container: ^dom.Element) {
 		#partial switch c.kind {
 		case .File:
 			file_icon_view_init(&c.view, container)
-			file_icon_view_set(&c.view, file_icon_of(w, c.uri))
+			file_icon_view_set(&c.view, w, c.uri)
 		case .Symbol: sh_icon(container, c.icon)
 		}
 	}
