@@ -137,7 +137,7 @@ file_free :: proc(f: ^Result_File) {
 // The paths of untitled documents are URIs.
 @(private)
 result_uri :: proc(path: string, allocator := context.temp_allocator) -> base.Uri {
-	if strings.has_prefix(path, "/") do return base.uri_file(path, allocator)
+	if base.path_is_absolute(path) do return base.uri_file(path, allocator)
 	return base.uri_parse(path, allocator = allocator)
 }
 

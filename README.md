@@ -2,12 +2,12 @@
 
 <p align="center">
   <b>The editor you know, without the browser inside.</b><br>
-  A VS Code-like editor for macOS, written in <a href="https://odin-lang.org">Odin</a>. No Electron, no web view.
+  A VS Code-like editor for macOS and Linux, written in <a href="https://odin-lang.org">Odin</a>. No Electron, no web view.
 </p>
 
 <p align="center">
   <a href="LICENSE"><img alt="MIT License" src="https://shieldcn.dev/badge/license-MIT.svg?size=xs&amp;variant=secondary"></a>
-  <a href="#build-it"><img alt="macOS 13 or later" src="https://shieldcn.dev/badge/platform-macOS_13%2B.svg?size=xs&amp;variant=secondary"></a>
+  <a href="#build-it"><img alt="macOS 13 or later, Linux" src="https://shieldcn.dev/badge/platform-macOS_13%2B_%7C_Linux.svg?size=xs&amp;variant=secondary"></a>
   <a href="https://odin-lang.org"><img alt="Written in Odin" src="https://shieldcn.dev/badge/written_in-Odin.svg?size=xs&amp;variant=secondary"></a>
   <a href="#good-to-know"><img alt="Status: early" src="https://shieldcn.dev/badge/status-early.svg?size=xs&amp;variant=secondary"></a>
   <a href="CONTRIBUTING.md"><img alt="Pull requests welcome" src="https://shieldcn.dev/badge/PRs-welcome.svg?size=xs&amp;variant=secondary"></a>
@@ -40,7 +40,7 @@
 - **Git.** Stage by file or by hunk, commit, and read diffs side by side.
 - **Search.** Quick open, command palette, and find and replace across files.
 - **Highlighting without grammars.** Hand-written lexers ported from [Pierre Highlights](https://github.com/pierrecomputer/pierre), for more than 150 languages.
-- **Language servers and debuggers.** Clients for LSP and DAP are in. Tried so far with [clangd and lldb](#good-to-know).
+- **Language servers and debuggers.** C and C++, TypeScript, Python, Go, Odin, CSS, HTML and JSON; debugging with lldb, debugpy, Delve and js-debug. You install the servers yourself.
 - **VS Code extensions, a first part.** Install from [Open VSX](https://open-vsx.org). Themes, icons, snippets and languages work natively; code runs in your own Node.js. [What works](#good-to-know).
 - **Your habits.** The same shortcuts, `settings.json` and `keybindings.json` format, and themes in VS Code's format.
 
@@ -64,9 +64,16 @@ open build/Hypercode.app
 
 The result is one 35 MB program with its fonts, icons and themes inside.
 
+**On Linux** you need Odin, Zig, clang and the development packages of SDL3, FreeType, HarfBuzz, fontconfig, OpenGL and libcurl. Fetch libghostty as above, then:
+
+```sh
+TARGET=linux_amd64 scripts/build_ghostty.sh   # or linux_arm64
+scripts/build_linux.sh release                # makes build/linux/Hypercode
+```
+
 ## How it works
 
-Hypercode doesn't wrap a web editor. It ports the libraries to Odin and draws everything itself with Metal and CoreText.
+Hypercode doesn't wrap a web editor. It ports the libraries to Odin and draws everything itself, with Metal and CoreText on macOS and OpenGL, FreeType and HarfBuzz on Linux.
 
 | Job | Comes from |
 | --- | --- |
@@ -81,18 +88,18 @@ Monaco's view code expects a browser, so there is a small one underneath: `dom`,
 base → gfx → dom → base_ui → platform → editor_common → editor_browser → editor_contrib → workbench → wb_* → app
 ```
 
-It comes to 38 packages and about 515,000 lines of Odin, tables of data included. The only JavaScript is VS Code's extension host, and it runs only if you install an extension with code. One library per job: [what was chosen, and what was dropped](docs/LIBRARIES.md).
+It comes to 38 packages and about 538,000 lines of Odin, tables of data included. The only JavaScript is VS Code's extension host, and it runs only if you install an extension with code. One library per job: [what was chosen, and what was dropped](docs/LIBRARIES.md).
 
 ## Good to know
 
 It's early. The basics work, and we use scripted input to check them. Not there yet:
 
 - **It's young.** Unsaved work came back after quitting, a crash and a reload in our tests, but keep your work in Git.
-- **Language servers and debugging** work with clangd and lldb-dap. Others are untested.
 - **It hasn't had a security review.** Don't open folders you don't trust.
 - **VS Code extensions** with code need Node.js 22.15 or newer. Vim and Sort Lines work. Extensions that add completions, hovers, side bar views, web pages, debuggers or source control don't yet: [the list](docs/gaps/wb_ext_host.md).
-- **Windows and Linux** come later. The code is split for it, but only macOS exists today.
-- **VoiceOver** can't read the editor yet.
+- **Linux** is new. It was tried on X11 and Wayland in an ARM virtual machine, not yet on a real graphics card or under GNOME or KDE. The x86-64 version builds, but nobody has run it. [What's missing](docs/gaps/gfx_linux.md).
+- **Windows** isn't ready. The code is written and builds, and [we're working on making it run](docs/PLATFORMS.md).
+- **VoiceOver** has what it needs to read the editor, but nobody has listened to it yet. Linux has no screen reader support.
 
 [Known bugs](docs/BUGS.md) · [Differences from the originals, package by package](docs/gaps)
 

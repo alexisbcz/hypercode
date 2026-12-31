@@ -142,7 +142,7 @@ heap :: proc() -> runtime.Allocator {return runtime.heap_allocator()}
 // is up to the caller.
 file_walk_default_global_ignore_file :: proc(allocator := context.allocator) -> string {
 	if config := os.get_env("XDG_CONFIG_HOME", context.temp_allocator); config != "" do return strings.concatenate({config, "/git/ignore"}, allocator)
-	home := os.get_env("HOME", context.temp_allocator)
+	home := base.home_folder(context.temp_allocator)
 	return strings.concatenate({home, "/.config/git/ignore"}, allocator) if home != "" else ""
 }
 
@@ -509,7 +509,7 @@ walk_start :: proc(v: ^Walker, t: ^Folder_Task) {
 
 @(private = "file")
 is_equal_or_parent :: proc(path, parent: string) -> bool {
-	return strings.has_prefix(path, parent) && (len(path) == len(parent) || parent == "/" || path[len(parent)] == '/')
+	return strings.has_prefix(path, parent) && (len(path) == len(parent) || parent == "/" || base.IS_WINDOWS && strings.has_suffix(parent, "/") || path[len(parent)] == '/')
 }
 
 @(private = "file")

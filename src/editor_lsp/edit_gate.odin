@@ -54,7 +54,7 @@ check_targets :: proc(services: ^platform.Services, targets: []Edit_Target) -> ^
 		uri := base.resources_normalize_path(target.resource, allocator)
 		uri = base.resources_remove_trailing_path_separator(uri, allocator = allocator)
 		path := base.uri_fs_path(uri, allocator)
-		if !strings.has_prefix(path, "/") || strings.index_byte(path, 0) >= 0 do continue
+		if !base.path_is_absolute(path) || strings.index_byte(path, 0) >= 0 do continue
 		job.targets[i] = {path = path, is_entry = target.is_entry, is_inside = is_in_folders(job.folders, path, target.is_entry)}
 	}
 	return base.promise_from_job(job, proc(data: rawptr, _: ^base.Job) -> ([]bool, base.Error) {
@@ -70,7 +70,8 @@ check_targets :: proc(services: ^platform.Services, targets: []Edit_Target) -> ^
 			if target.is_entry {
 				slash := strings.last_index_byte(target.path, '/')
 				parent: string
-				parent, ok = resolve_real_path(target.path[:slash] if slash > 0 else "/", allocator)
+				parent, ok = resolve_real_path(target.path[:slash + 1 if base.IS_WINDOWS && slash == 2 else slash] if slash > 0 else "/", allocator)
+				if base.IS_WINDOWS do parent = strings.trim_suffix(parent, "/") // "c:/"
 				path = strings.concatenate({parent, target.path[slash:]}, allocator)
 			} else {
 				path, ok = resolve_real_path(target.path, allocator)
@@ -88,7 +89,8 @@ check_targets :: proc(services: ^platform.Services, targets: []Edit_Target) -> ^
 // The case counts even where the file system ignores it: a wrong guess only leads to a question.
 @(private = "file")
 is_in_folders :: proc(folders: []string, path: string, below: bool) -> bool {
-	for folder in folders {
+	for given in folders {
+		folder := strings.trim_suffix(given, "/") if base.IS_WINDOWS else given // "c:/"
 		if path == folder && !below do return true
 		if folder == "/" do return path != "/"
 		if len(path) > len(folder) + 1 && strings.has_prefix(path, folder) && path[len(folder)] == '/' do return true

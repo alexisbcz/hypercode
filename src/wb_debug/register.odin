@@ -19,6 +19,7 @@ register_debug :: proc() {
 	colors_register()
 	views_register()
 	commands_register()
+	process_picker_register()
 	quick_access_register()
 	disassembly_register()
 	memory_register()

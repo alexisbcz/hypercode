@@ -112,6 +112,7 @@ load_theme :: proc(l: ^Load) -> (theme: ^Icon_Theme, err: base.Error) {
 	file_in :: proc(folder, path: string, a: runtime.Allocator) -> string {
 		if path == "" do return ""
 		full, _ := filepath.clean(joined(folder, "/", path), a)
+		if base.IS_WINDOWS do full = base.path_normalize(full, a)
 		return full
 	}
 

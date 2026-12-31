@@ -10,6 +10,7 @@ import "core:os"
 import "core:strings"
 import "core:sync"
 import "core:time"
+@(require) import "hc:base"
 
 Process_Error :: enum u8 {
 	None,
@@ -188,14 +189,19 @@ find_executable :: proc(name, search_path: string, allocator := context.allocato
 		return strings.clone(name, allocator), true
 	}
 	if strings.contains_any(name, "/\\") do return // relative to an unknown directory
-	rest := search_path
-	for directory in strings.split_iterator(&rest, ";" when ODIN_OS == .Windows else ":") {
-		if !os.is_absolute_path(directory) do continue
-		for extension in OS_EXECUTABLE_EXTENSIONS {
-			path = strings.concatenate({strings.trim_right(directory, "/\\"), "/", name, extension}, allocator)
-			if os_is_executable(path) do return path, true
-			delete(path, allocator)
+	when ODIN_OS == .Windows {
+		path = base.win_find_program(name, search_path, allocator)
+		return path, path != ""
+	} else {
+		rest := search_path
+		for directory in strings.split_iterator(&rest, ":") {
+			if !os.is_absolute_path(directory) do continue
+			for extension in OS_EXECUTABLE_EXTENSIONS {
+				path = strings.concatenate({strings.trim_right(directory, "/\\"), "/", name, extension}, allocator)
+				if os_is_executable(path) do return path, true
+				delete(path, allocator)
+			}
 		}
+		return "", false
 	}
-	return "", false
 }

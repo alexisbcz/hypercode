@@ -91,7 +91,7 @@ split_patterns :: proc(text: string) -> []string {
 
 @(private = "file")
 is_search_path :: proc(s: string) -> bool {
-	if strings.has_prefix(s, "/") do return true
+	if base.path_is_absolute(s) do return true
 	rest := strings.trim_prefix(s, ".")
 	if rest == s do return false
 	rest = strings.trim_prefix(rest, ".")
@@ -110,7 +110,8 @@ parse_segments :: proc(w: ^wb.Workbench, text: string) -> (out: Path_Segments, e
 	out.paths.allocator, out.globs.allocator = t, t
 	for part in split_patterns(text) {
 		s := part
-		if s == "~" || strings.has_prefix(s, "~/") do s = strings.concatenate({os.get_env("HOME", t), s[1:]}, t)
+		if base.IS_WINDOWS do s, _ = strings.replace_all(s, "\\", "/", t)
+		if s == "~" || strings.has_prefix(s, "~/") do s = strings.concatenate({base.home_folder(t), s[1:]}, t)
 		if !is_search_path(s) {
 			s = strings.trim_right(s, "/")
 			if s == "" do continue
@@ -133,8 +134,8 @@ parse_segments :: proc(w: ^wb.Workbench, text: string) -> (out: Path_Segments, e
 		}
 		folders := w.workspace.folders
 		switch {
-		case path[0] == '/':
-			full := trim_slash(base.posix_normalize(path, t))
+		case base.path_is_absolute(path):
+			full := trim_slash(base.path_normalize(path, t))
 			// Below a workspace folder, its settings and ignore files count
 			best := ""
 			for folder in folders {
@@ -146,7 +147,7 @@ parse_segments :: proc(w: ^wb.Workbench, text: string) -> (out: Path_Segments, e
 		case len(folders) == 0:
 		case len(folders) == 1:
 			root := base.uri_fs_path(folders[0].uri, t)
-			if path == ".." || strings.has_prefix(path, "../") do add(&out, trim_slash(base.posix_resolve(root, path, allocator = t)), glob, "")
+			if path == ".." || strings.has_prefix(path, "../") do add(&out, trim_slash(base.path_resolve(root, path, allocator = t)), glob, "")
 			else do add(&out, trim_slash(root), clean_glob("" if path == "." else path), glob)
 		case:
 			rest := strings.trim_prefix(strings.trim_prefix(path, "."), "/")
@@ -167,13 +168,14 @@ parse_segments :: proc(w: ^wb.Workbench, text: string) -> (out: Path_Segments, e
 
 @(private)
 trim_slash :: proc(path: string) -> string {
+	if base.IS_WINDOWS && len(path) == 3 && path[1] == ':' do return path // "c:/"
 	return path[:len(path) - 1] if len(path) > 1 && path[len(path) - 1] == '/' else path
 }
 
 // Also true for the folder itself.
 @(private)
 is_below :: proc(path, folder: string) -> bool {
-	return strings.has_prefix(path, folder) && (len(path) == len(folder) || folder == "/" || path[len(folder)] == '/')
+	return strings.has_prefix(path, folder) && (len(path) == len(folder) || strings.has_suffix(folder, "/") || path[len(folder)] == '/')
 }
 
 // So that a path matches itself.
@@ -346,8 +348,8 @@ query_create :: proc(w: ^wb.Workbench, request: Search_Request) -> (q: ^Search_Q
 		for &root in q.roots do if is_below(path, root.path) && (best == nil || len(root.path) > len(best.path)) do best = &root
 		if best != nil do return query_accepts_file(q, best, strings.trim_prefix(path[len(best.path):], "/"))
 		if q.limited_paths do return false
-		folder := Query_Root{path = trim_slash(base.posix_dirname(path))}
-		return query_accepts_file(q, &folder, base.posix_basename(path))
+		folder := Query_Root{path = trim_slash(base.path_dirname(path))}
+		return query_accepts_file(q, &folder, base.path_basename(path))
 	}
 	for path in open {
 		if !accepts_open(q, path) do continue

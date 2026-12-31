@@ -160,7 +160,7 @@ register_editor_menus :: proc() {
 		{tab, "workbench.action.reopenWithEditor", "Reopen Editor With...", "1_open", 10, has("activeEditorCanToggle")},
 		{tab, "copyFilePath", "Copy Path", "1_cutcopypaste", 10, has("isFileSystemResource")},
 		{tab, "copyRelativeFilePath", "Copy Relative Path", "1_cutcopypaste", 20, has("isFileSystemResource")},
-		{tab, "revealFileInOS", "Reveal in Finder", "2_files", 20, all_of(has("isFileSystemResource"), has("isMac"))},
+		{tab, "revealFileInOS", platform.REVEAL_LABEL, "2_files", 20, has("isFileSystemResource")},
 		{tab, "workbench.action.keepEditor", "Keep Open", "3_preview", 10, no("activeEditorIsNotPreview")},
 		{tab, "workbench.action.pinEditor", "Pin", "3_preview", 20, no("activeEditorIsPinned")},
 		{tab, "workbench.action.unpinEditor", "Unpin", "3_preview", 20, has("activeEditorIsPinned")},
@@ -933,7 +933,7 @@ register_resource_commands :: proc() {
 	}
 	command("copyFilePath", "Copy Path of Active File", copy_path, {category = "File", key = SHIFT | ALT | code(.Key_C), mac = CMD | ALT | code(.Key_C)})
 	command("copyRelativeFilePath", "Copy Relative Path of Active File", copy_path, {arg = 1, category = "File", key = k_then(CMD | SHIFT | code(.Key_C)), mac = CMD | SHIFT | ALT | code(.Key_C)})
-	command("revealFileInOS", "Reveal in Finder", proc(c: Call) -> ^base.Promise(base.Js_Value) {
+	command("revealFileInOS", platform.REVEAL_LABEL, proc(c: Call) -> ^base.Promise(base.Js_Value) {
 		if uri, ok := resource_of(c); ok && uri.scheme == base.SCHEMAS_FILE do gfx.shell_reveal({base.uri_fs_path(uri, context.temp_allocator)})
 		return nil
 	}, {category = "File", key = SHIFT | ALT | code(.Key_R), mac = CMD | ALT | code(.Key_R)})

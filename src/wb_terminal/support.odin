@@ -57,7 +57,7 @@ contains_string :: proc(list: []string, s: string) -> bool {
 @(private)
 env_lookup :: proc(list: []string, name: string) -> (value: string, ok: bool) {
 	#reverse for entry in list {
-		if len(entry) > len(name) && entry[len(name)] == '=' && entry[:len(name)] == name do return entry[len(name) + 1:], true
+		if len(entry) > len(name) && entry[len(name)] == '=' && (entry[:len(name)] == name || base.IS_WINDOWS && strings.equal_fold(entry[:len(name)], name)) do return entry[len(name) + 1:], true
 	}
 	return
 }

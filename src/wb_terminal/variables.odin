@@ -134,7 +134,7 @@ variable_value :: proc(c: Variable_Context, name: string) -> (value: string, kno
 		return base.uri_fs_path(folder.uri, context.temp_allocator), true, nil
 	case "workspaceRootFolderName", "workspaceFolderBasename":
 		if folder == nil do return missing(c, name, "Please open a folder.")
-		return base.posix_basename(base.uri_fs_path(folder.uri, context.temp_allocator)), true, nil
+		return base.path_basename(base.uri_fs_path(folder.uri, context.temp_allocator)), true, nil
 	case "cwd":
 		if c.cwd != "" do return c.cwd, true, nil
 		if folder != nil do return base.uri_fs_path(folder.uri, context.temp_allocator), true, nil
@@ -160,27 +160,27 @@ variable_value :: proc(c: Variable_Context, name: string) -> (value: string, kno
 		if file == "" do return missing(c, name, "Please open an editor.")
 		switch head {
 		case "file": return file, true, nil
-		case "fileDirname": return base.posix_dirname(file), true, nil
-		case "fileDirnameBasename": return base.posix_basename(base.posix_dirname(file)), true, nil
-		case "fileExtname": return base.posix_extname(file), true, nil
-		case "fileBasename": return base.posix_basename(file), true, nil
+		case "fileDirname": return base.path_dirname(file), true, nil
+		case "fileDirnameBasename": return base.path_basename(base.path_dirname(file)), true, nil
+		case "fileExtname": return base.path_extname(file), true, nil
+		case "fileBasename": return base.path_basename(file), true, nil
 		case "fileBasenameNoExtension":
-			basename := base.posix_basename(file)
-			return basename[:len(basename) - len(base.posix_extname(basename))], true, nil
+			basename := base.path_basename(file)
+			return basename[:len(basename) - len(base.path_extname(basename))], true, nil
 		}
 		owner := c.folder if c.folder != nil && (head == "relativeFile" || head == "relativeFileDirname") else folder_of_path(w, file)
 		if owner == nil {
 			if head == "relativeFile" do return file, true, nil
-			if head == "relativeFileDirname" do return base.posix_dirname(file), true, nil
+			if head == "relativeFileDirname" do return base.path_dirname(file), true, nil
 			return missing(c, name, "The file is in no folder of the workspace.")
 		}
 		root := base.uri_fs_path(owner.uri, context.temp_allocator)
 		switch head {
 		case "fileWorkspaceFolder": return root, true, nil
-		case "fileWorkspaceFolderBasename": return base.posix_basename(root), true, nil
-		case "relativeFile": return base.posix_relative(root, file, allocator = context.temp_allocator), true, nil
+		case "fileWorkspaceFolderBasename": return base.path_basename(root), true, nil
+		case "relativeFile": return base.path_relative(root, file, allocator = context.temp_allocator), true, nil
 		}
-		dir := base.posix_dirname(base.posix_relative(root, file, allocator = context.temp_allocator))
+		dir := base.path_dirname(base.path_relative(root, file, allocator = context.temp_allocator))
 		return dir if dir != "" else ".", true, nil
 	}
 	return "", false, nil

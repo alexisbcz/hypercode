@@ -106,7 +106,7 @@ score_filter :: proc(
 			if p == "" do return ret // an empty string is no pattern
 		case base.Relative_Pattern:
 			// The base may have a trailing slash or `..`, which uris do not.
-			normalized := base.Relative_Pattern{base.posix_normalize(p.base, context.temp_allocator), p.pattern}
+			normalized := base.Relative_Pattern{base.path_normalize(p.base, context.temp_allocator), p.pattern}
 			matches = base.glob_match_relative_pattern(normalized, fs_path)
 		}
 		if !matches do return 0

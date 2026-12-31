@@ -538,7 +538,7 @@ tasks_file_of :: proc(ts: ^Tasks, task: ^Task) -> (path: string, inside: bool) {
 	switch task.source {
 	case .User: return user_tasks_path(), false
 	case .Workspace_File: if uri, ok := w.workspace.configuration.?; ok do return base.uri_fs_path(uri, context.temp_allocator), true
-	case .Folder, .Detected: if f := task_folder(w, task); f != nil do return base.posix_join(base.uri_fs_path(f.uri, context.temp_allocator), ".vscode/tasks.json", allocator = context.temp_allocator), false
+	case .Folder, .Detected: if f := task_folder(w, task); f != nil do return base.path_join(base.uri_fs_path(f.uri, context.temp_allocator), ".vscode/tasks.json", allocator = context.temp_allocator), false
 	}
 	return user_tasks_path(), false
 }
@@ -1094,7 +1094,7 @@ register_task_actions :: proc() {
 				for t in tasks do if t.folder == uri do pick_list_add(l, t.key, t.label, "configured" if t.source != .Detected else "", t.detail)
 				configured := false
 				for t in tasks do if t.folder == uri && t.source == .Folder do configured = true
-				path := base.posix_join(base.uri_fs_path(f.uri, context.temp_allocator), ".vscode/tasks.json", allocator = context.temp_allocator)
+				path := base.path_join(base.uri_fs_path(f.uri, context.temp_allocator), ".vscode/tasks.json", allocator = context.temp_allocator)
 				pick_list_add(l, strings.concatenate({"file:", path}, context.temp_allocator), "$(gear) Open tasks.json file" if configured else "$(plus) Create tasks.json file from template", f.name if len(w.workspace.folders) > 1 else "")
 			}
 			pick_list_add(l, strings.concatenate({"file:", user_tasks_path()}, context.temp_allocator), "$(gear) Open user tasks")

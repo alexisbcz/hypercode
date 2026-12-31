@@ -436,6 +436,10 @@ area_active_changed :: proc(g: ^Editor_Group) {
 	s := g.area
 	if s.destroyed || g.closing do return
 	editor_breadcrumbs_update(g.crumbs)
+	for other, i in area_groups_in_order(s) {
+		if other.active == nil do dom.set_attribute(other.element, "aria-label", fmt.tprintf("Editor Group %d (empty)", i + 1))
+		else do dom.remove_attribute(other.element, "aria-label")
+	}
 	base.fire(&s.w.editors.on_did_visible_editors_change, struct{}{})
 	if g != s.active do return
 	set_context(s.w.services.context_keys, "editorIsOpen", g.active != nil)

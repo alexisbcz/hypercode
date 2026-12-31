@@ -4,6 +4,7 @@ package dom
 import "core:slice"
 import "core:strings"
 import "hc:base"
+import "hc:gfx"
 
 Node_Kind :: enum u8 { Element, Text, Comment, Document, Window, Fragment, Shadow_Root }
 
@@ -53,6 +54,7 @@ Node :: struct {
 	inline:         [dynamic]Decl, // element.style
 	rare:           ^Rare,
 	user_data:      rawptr, // for the application; never touched
+	accessible_id:  gfx.Accessible_Id, // 0 until a client of the accessibility tree learns of the node
 	// computed style
 	style:          ^Style,
 	before, after:  ^Node,

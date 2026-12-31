@@ -1,6 +1,6 @@
 # Gaps: `src/wb_debug`
 
-Nothing has been run: the package type-checks and links; no session has been started, no view has been seen.
+Tried on macOS with lldb-dap, debugpy, Delve and js-debug; see `docs/BUGS.md`. The memory view and the disassembly have not been tried.
 
 ## Left out
 - **Extensions**: no contributed debuggers, dynamic configurations, visualizers, inline-value providers or `debug.installAdditionalDebuggers`.
@@ -24,5 +24,19 @@ Nothing has been run: the package type-checks and links; no session has been sta
 - Terminals of a session are not used again (`Hooks.session_ended` is optional and the application leaves it out), so there is no
   `debug.terminal.clearBeforeReusing`.
 
+- Delve cannot ask for a terminal. With `console: integratedTerminal` or `externalTerminal` it runs in one itself, reached by a socket in the
+  temporary folder; not on Windows. Without a terminal `outputMode` is `remote` unless the configuration says otherwise.
+- `${command:pickProcess}` is built in, also under the names of the Python, Go and native extensions. Not on Windows yet: it lists nothing there.
+- debugpy with `connect` (or `host` and `port`) is reached directly, without an adapter in between.
+
 ## Copies to join later
 - `variables.odin` and `wb_terminal/variables.odin`; `debug_tree.odin` and `wb_language/key_tree.odin`. Both belong in `workbench`.
+
+## Linux
+
+- lldb-dap is looked for in PATH and where Debian, Fedora, SUSE and Gentoo put it. The message when it is missing speaks of Xcode.
+
+## Windows
+
+- Type-checked only.
+- `lldb-dap` is looked up in the PATH and in the folder of LLVM; the debugger of Visual Studio (`vsdbg`) may not be used by other editors.

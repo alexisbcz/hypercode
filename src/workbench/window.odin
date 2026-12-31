@@ -234,6 +234,7 @@ show :: proc(w: ^Workbench) {
 	w.ui.accessibility = platform_ui.accessibility_service_create(s)
 	w.ui.context_views = platform_ui.context_view_service_create(s)
 	w.ui.context_menus = platform_ui.context_menu_service_create(s)
+	w.ui.action_widgets = platform_ui.action_widget_service_create(s)
 	w.ui.action_view_items = platform_ui.action_view_item_service_create(s)
 	w.ui.lists = platform_ui.list_service_create(s)
 	w.ui.markdown = platform_ui.markdown_renderer_service_create(s)
@@ -483,7 +484,7 @@ on_event :: proc(user: rawptr, _: ^gfx.Window, event: gfx.Event) -> bool {
 }
 
 // The last window comes back with the next start.
-@(private = "file")
+@(private)
 window_close_by_user :: proc(w: ^Workbench) {
 	if len(w.app.windows) == 1 do sessions_save(w.app)
 	base.promise_release(workbench_close(w, .Close))
@@ -505,6 +506,7 @@ connect :: proc(w: ^Workbench) {
 		if w.closing || w.doc == nil do return
 		dom.document_set_visible(w.doc, state.visible && !state.minimized)
 		layout_set_fullscreen(w, state.fullscreen)
+		title_menus_state(w, state)
 	}})
 	store := &w.close_state.container_events
 	base.store_add(store, base.subscribe(&w.services.configuration.on_did_change_configuration, w, proc(data: rawptr, e: ^platform.Configuration_Change_Event) {
@@ -728,7 +730,10 @@ finish_close :: proc(w: ^Workbench) {
 	base.set_timeout(0, rawptr(uintptr(w.id)), proc(data: rawptr) {
 		if the_application == nil do return
 		for w in the_application.windows do if w.id == int(uintptr(data)) {
+			reason := w.close_state.reason
 			window_destroy(w)
+			// Only macOS keeps a program without windows
+			when !base.IS_MACINTOSH do if reason == .Close && len(the_application.windows) == 0 do application_quit()
 			return
 		}
 	})
@@ -769,6 +774,7 @@ window_destroy :: proc(w: ^Workbench) {
 		platform_ui.markdown_renderer_service_destroy(w.ui.markdown)
 		platform_ui.list_service_destroy(w.ui.lists)
 		platform_ui.action_view_item_service_destroy(w.ui.action_view_items)
+		platform_ui.action_widget_service_destroy(w.ui.action_widgets)
 		platform_ui.context_menu_service_destroy(w.ui.context_menus)
 		platform_ui.context_view_service_destroy(w.ui.context_views)
 		platform_ui.accessibility_service_destroy(w.ui.accessibility)

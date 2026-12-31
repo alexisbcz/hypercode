@@ -207,6 +207,7 @@ action_widget_service_create :: proc(services: ^platform.Services) -> ^Action_Wi
 
 action_widget_service_destroy :: proc(s: ^Action_Widget_Service) {
 	if s.showing != nil do platform_hide_view(s)
+	if platform.services_get(s.services, Action_Widget_Service) == s do platform.services_set(s.services, (^Action_Widget_Service)(nil))
 	free_later(s)
 }
 

@@ -70,6 +70,7 @@ list_init :: proc(l: ^Commit_List, s: ^Scm, view: ^wb.View, with_graph: bool) {
 	tree, err := trees.file_tree_create({
 		model = {flatten_empty_directories = false, sort = trees.rank_sort_comparator(&l.sorter)},
 		render = {
+			aria_label = "Source Control History",
 			item_height = 22,
 			rows = {data = l, label = row_label, tooltip = row_tooltip, icon = row_icon, actions = row_actions, on_action = on_row_action, create = row_create, update = row_update, destroy = row_destroy, on_activate = on_row_activate},
 		},

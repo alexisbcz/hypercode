@@ -64,6 +64,8 @@ Window_Impl :: struct {
 	drag_data:       rawptr,
 	drag_end:        proc(data: rawptr, operation: Drag_Operation),
 	drag_allowed:    Drag_Operations,
+
+	accessible:      Accessible_Source, // accessibility_darwin.odin
 }
 
 // ---- Callback bookkeeping
@@ -196,6 +198,7 @@ window_destroy :: proc(w: ^Window) {
 	i := impl(w)
 	if i == nil || i.destroyed do return
 	autorelease_pool()
+	window_set_accessible_source(w, {})
 	i.destroyed = true
 	for other, index in app.windows do if other == i {
 		ordered_remove(&app.windows, index)
@@ -601,5 +604,6 @@ register_window_classes :: proc() {
 	})
 	append(&methods, ..input_methods())
 	append(&methods, ..drag_methods())
+	append(&methods, ..accessibility_methods())
 	app.view_class = make_class("HypercodeView", "NSView", {"NSTextInputClient", "NSDraggingSource", "CALayerDelegate"}, methods[:])
 }

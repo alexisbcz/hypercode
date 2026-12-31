@@ -192,9 +192,42 @@ session_failure :: proc(s: ^Session, err: base.Error) -> string {
 	return clipped(message, 2000)
 }
 
+// Runs the adapter in a terminal, then connects to it.
+@(private = "file")
+start_in_terminal :: proc(s: ^Session, launch: Adapter_Launch, adapter_id: string, data: rawptr, done: proc(data: rawptr, s: ^Session, problem: string)) {
+	Start :: struct {
+		s:                  Handle,
+		socket, adapter_id: string, // owned
+		connect_time_ms:    f64,
+		data:               rawptr,
+		done:               proc(data: rawptr, s: ^Session, problem: string),
+	}
+	start := wb.sh_new(Start)
+	start^ = {s.handle, strings.clone(launch.options.endpoint.(dap.Unix_Endpoint).path, heap()), strings.clone(adapter_id, heap()), launch.options.connect_time_ms, data, done}
+	request := Terminal_Request{session_id = s.id, title = one_line(s.name, 200), cwd = launch.cwd, args = launch.terminal, external = launch.external}
+	hooks.run_in_terminal(s.d.w, request, start, proc(data: rawptr, result: Terminal_Answer) {
+		start := (^Start)(data)^
+		socket, adapter_id := strings.clone(start.socket, context.temp_allocator), strings.clone(start.adapter_id, context.temp_allocator)
+		delete(start.socket, heap())
+		delete(start.adapter_id, heap())
+		free(data, heap())
+		s := get_session(start.s)
+		if s == nil || s.ended || s.stopping || result.error != "" {
+			if s != nil do s.initialized = true
+			start.done(start.data, s, result.error if result.error != "" else "The debug session has ended.")
+			return
+		}
+		session_start(s, {options = {endpoint = dap.Unix_Endpoint{socket}, connect_time_ms = start.connect_time_ms}}, adapter_id, start.data, start.done)
+	})
+}
+
 // Starts the adapter and says hello. `done` runs once, with "" when the session is ready for `launch`.
 @(private)
 session_start :: proc(s: ^Session, launch: Adapter_Launch, adapter_id: string, data: rawptr, done: proc(data: rawptr, s: ^Session, problem: string)) {
+	if len(launch.terminal) > 0 {
+		start_in_terminal(s, launch, adapter_id, data, done)
+		return
+	}
 	transport, failure := dap.transport_start(launch.options, to_data(s.handle), on_transport)
 	if failure != .None {
 		s.initialized = true

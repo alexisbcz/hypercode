@@ -57,6 +57,7 @@ call_stack_view_create :: proc(_: rawptr, w: ^wb.Workbench, view: ^wb.View) -> w
 	v.host = wb.sh_element(w.doc, "debug-pane")
 	dom.append_child(view.body, v.host)
 	v.tree = debug_tree_create(w, v.host, {
+		label = "Debug Call Stack",
 		data = v, fill = fill, tooltip = tooltip, actions = actions, on_action = on_action, on_activate = on_activate, on_menu = on_menu,
 		icon = proc(data: rawptr, node: int) -> trees.Remapped_Icon {
 			v := (^Call_Stack_View)(data)

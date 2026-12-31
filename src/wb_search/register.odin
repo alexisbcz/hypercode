@@ -240,7 +240,7 @@ folders_of :: proc(w: ^wb.Workbench, args: []any) -> []string {
 	for i in 0 ..< len(args) {
 		text := wb.sh_arg_string(args, i)
 		if text == "" do continue
-		uri := base.uri_file(text, t) if text[0] == '/' else base.uri_parse(text, allocator = t)
+		uri := base.uri_file(text, t) if base.path_is_absolute(text) else base.uri_parse(text, allocator = t)
 		if uri.scheme != "file" do continue
 		if !os.is_dir(base.uri_fs_path(uri, t)) do uri = base.resources_dirname(uri, t)
 		append(&out, box_path(w, uri))

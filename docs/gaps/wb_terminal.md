@@ -9,3 +9,14 @@
 - **Settings**: `cursorStyleInactive`, `detectLocale`, `macOptionClickForcesSelection`, `showLinkHover`, `showCommandGuide`.
 - **Different**: restored scrollback has no command decorations. `confirmOnKill` (`always`) and `confirmOnExit` (`hasChildProcesses`) are
   stricter than upstream.
+
+## Linux
+
+- Shells of the default profiles are not login shells, as in VS Code; macOS starts login shells.
+
+## Windows
+
+- Type-checked only.
+- Profiles: PowerShell 7, Windows PowerShell, cmd, Git Bash, WSL. Not detected: Cygwin, a profile for each WSL distribution.
+- cmd replaces `%NAME%` also in quotes, and a line that is typed has no way to prevent it: "Run in Terminal" with such an argument gets the value of the variable.
+- The settings `quoting` and `options.shell` of tasks know PowerShell and cmd by the name of the program only.

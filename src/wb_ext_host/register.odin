@@ -9,7 +9,7 @@ import x "hc:ext_host"
 import "hc:platform"
 import wb "hc:workbench"
 
-// Folders of extensions that somebody works on, with ":" between them. They come on top of the installed ones and may use proposed API.
+// Folders of extensions that somebody works on, with ":" between them, on Windows ";". They come on top of the installed ones and may use proposed API.
 DEVELOPMENT_VARIABLE :: "HYPERCODE_EXTENSION_FOLDERS"
 
 @(private)
@@ -45,7 +45,7 @@ register_ext_host :: proc() {
 
 	if list := os.get_env(DEVELOPMENT_VARIABLE, context.temp_allocator); list != "" {
 		found := make([dynamic]x.Extension_Folder, heap())
-		for path in strings.split(list, ":", context.temp_allocator) do if path != "" do append(&found, x.Extension_Folder{path = wb.sh_clone(path), under_development = true})
+		for path in strings.split(list, ";" when ODIN_OS == .Windows else ":", context.temp_allocator) do if path != "" do append(&found, x.Extension_Folder{path = wb.sh_clone(path), under_development = true})
 		development = found[:]
 		set_extension_folders(nil)
 	}

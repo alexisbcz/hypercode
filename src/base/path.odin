@@ -668,15 +668,25 @@ POSIX_SEP :: "/"
 //#endregion
 
 when ODIN_OS == .Windows {
-	path_normalize :: win32_normalize
+	// Paths of the file system use "/" in the whole editor, on Windows too (docs/PLATFORMS.md); the Windows files convert. These follow
+	// the Windows rules for drives and shares, take both separators and give "/".
+	@(private = "file")
+	with_slashes :: proc(owned: string) -> string {
+		bytes := transmute([]u8)owned
+		for &c in bytes do if c == '\\' do c = '/'
+		// One spelling for a drive, so that equal paths are equal strings
+		if len(bytes) >= 2 && bytes[1] == ':' && bytes[0] >= 'A' && bytes[0] <= 'Z' do bytes[0] |= 0x20
+		return owned
+	}
+	path_normalize :: proc(path: string, allocator := context.allocator) -> string {return with_slashes(win32_normalize(path, allocator))}
+	path_join :: proc(paths: ..string, allocator := context.allocator) -> string {return with_slashes(win32_join(..paths, allocator = allocator))}
+	path_resolve :: proc(path_segments: ..string, allocator := context.allocator) -> string {return with_slashes(win32_resolve(..path_segments, allocator = allocator))}
+	path_relative :: proc(from, to: string, allocator := context.allocator) -> string {return with_slashes(win32_relative(from, to, allocator))}
 	path_is_absolute :: win32_is_absolute
-	path_join :: win32_join
-	path_resolve :: win32_resolve
-	path_relative :: win32_relative
 	path_dirname :: win32_dirname
 	path_basename :: win32_basename
 	path_extname :: win32_extname
-	PATH_SEP :: WIN32_SEP
+	PATH_SEP :: POSIX_SEP
 } else {
 	path_normalize :: posix_normalize
 	path_is_absolute :: posix_is_absolute

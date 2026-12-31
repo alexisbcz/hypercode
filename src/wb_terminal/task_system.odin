@@ -346,8 +346,17 @@ needs_quotes :: proc(text: string) -> bool {
 }
 
 @(private = "file")
-quote_part :: proc(value: base.Js_Value) -> string {
+quote_part :: proc(value: base.Js_Value, shell: string) -> string {
 	text, quoting := part_text(value)
+	when ODIN_OS == .Windows do if kind := shell_kind(shell); kind != .Posix {
+		if quoting == "" {
+			if !strings.contains(text, " ") || !needs_quotes(strings.trim_right(text, "\\")) && strings.contains_any(text, "'\"") do return text
+			quoting = "strong"
+		}
+		if kind == .Cmd do return cmd_quote(text)
+		if quoting == "weak" do return strings.concatenate({"\"", text, "\""}, context.temp_allocator)
+		return power_shell_quote(text)
+	}
 	if quoting == "" {
 		if !needs_quotes(text) do return text
 		quoting = "strong"
@@ -368,12 +377,14 @@ quote_part :: proc(value: base.Js_Value) -> string {
 
 // The line for the shell. A command without arguments is shell code and stays as it is.
 @(private)
-shell_command_line :: proc(command: base.Js_Value, args: []base.Js_Value) -> string {
+shell_command_line :: proc(command: base.Js_Value, args: []base.Js_Value, shell := "") -> string {
 	text, quoting := part_text(command)
 	if len(args) == 0 && quoting == "" do return text
 	parts := make([dynamic]string, context.temp_allocator)
-	append(&parts, quote_part(command))
-	for a in args do append(&parts, quote_part(a))
+	append(&parts, quote_part(command, shell))
+	// PowerShell takes a text in quotes for a value, not for a program
+	when ODIN_OS == .Windows do if shell_kind(shell) == .Power_Shell && (strings.has_prefix(parts[0], "'") || strings.has_prefix(parts[0], "\"")) do inject_at(&parts, 0, "&")
+	for a in args do append(&parts, quote_part(a, shell))
 	return strings.join(parts[:], " ", context.temp_allocator)
 }
 
@@ -388,12 +399,11 @@ run_start :: proc(ts: ^Tasks, task: ^Task, values: ^base.Js_Object) -> ^base.Pro
 	root := folder if folder != nil else active_folder(w)
 	base_folder := base.uri_fs_path(root.uri, context.temp_allocator) if root != nil else pty.home_directory(context.temp_allocator)
 	if cwd == "" do cwd = base_folder
-	else if !base.posix_is_absolute(cwd) do cwd = base.posix_join(base_folder, cwd, allocator = context.temp_allocator)
+	else if !base.path_is_absolute(cwd) do cwd = base.path_join(base_folder, cwd, allocator = context.temp_allocator)
 
 	launch: Launch
 	line := ""
 	if task.is_shell {
-		line = shell_command_line(command, args)
 		if shell := js_text(values, "shell"); shell != "" {
 			launch.shell = shell
 			launch.args = js_strings(base.js_object_get(values, "shellArgs"))
@@ -401,9 +411,17 @@ run_start :: proc(ts: ^Tasks, task: ^Task, values: ^base.Js_Object) -> ^base.Pro
 			launch = automation_launch(t)
 			if launch.shell == "" do launch.shell = pty.default_shell(context.temp_allocator)
 		}
+		line = shell_command_line(command, args, base.path_basename(launch.shell))
 		shell_args := make([dynamic]string, context.temp_allocator)
 		append(&shell_args, ..launch.args)
-		dash := "-Command" if strings.contains(base.posix_basename(launch.shell), "pwsh") else "-c"
+		dash := "-Command" if strings.contains(base.path_basename(launch.shell), "pwsh") else "-c"
+		when ODIN_OS == .Windows do switch shell_kind(base.path_basename(launch.shell)) {
+		case .Power_Shell: dash = "-Command"
+		case .Cmd:
+			dash = "/c"
+			if !contains_string(shell_args[:], "/d") do append(&shell_args, "/d")
+		case .Posix: if strings.equal_fold(base.path_basename(launch.shell), "wsl.exe") do append(&shell_args, "-e", "sh")
+		}
 		if !contains_string(shell_args[:], dash) do append(&shell_args, dash)
 		append(&shell_args, line)
 		launch.args = shell_args[:]

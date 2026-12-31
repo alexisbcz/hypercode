@@ -289,7 +289,7 @@ view_create :: proc(_: rawptr, w: ^wb.Workbench, view: ^wb.View) -> wb.View_Cont
 			open_at(o.w, o.text.uri, item.target, {preserve_focus = event.kind == .Click, pinned = event.kind != .Click, to_side = event.alt_key || event.meta_key || event.kind == .Middle_Click})
 		},
 	}
-	o.tree = key_tree_create(w, o.body, {data = o, hooks = hooks})
+	o.tree = key_tree_create(w, o.body, {data = o, label = "Outline", hooks = hooks})
 
 	base.store_add(&o.store, base.subscribe(&w.editors.on_did_active_editor_change, o, proc(data: rawptr, _: struct{}) {schedule_editor(cast(^Outline)data)}))
 	base.store_add(&o.store, base.subscribe(&w.editor_services.language_features.document_symbol_provider.on_did_change, o, proc(data: rawptr, _: int) {schedule_symbols(cast(^Outline)data)}))

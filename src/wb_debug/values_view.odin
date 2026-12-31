@@ -64,6 +64,7 @@ create :: proc(w: ^wb.Workbench, view: ^wb.View, is_watch: bool) -> wb.View_Cont
 	v.host = wb.sh_element(w.doc, "debug-pane")
 	dom.append_child(view.body, v.host)
 	v.tree = debug_tree_create(w, v.host, {
+		label = "Debug Watch Expressions" if is_watch else "Debug Variables",
 		data = v,
 		fill = fill,
 		tooltip = proc(data: rawptr, node: int) -> string {

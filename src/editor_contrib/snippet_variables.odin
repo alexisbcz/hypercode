@@ -4,12 +4,10 @@
 package editor_contrib
 
 import "base:runtime"
-import "core:c"
 import "core:fmt"
 import "core:math/rand"
 import "core:os"
 import "core:strings"
-import "core:sys/posix"
 import "core:time"
 import "hc:base"
 import ec "hc:editor_common"
@@ -109,18 +107,18 @@ resolve :: proc(v: ^Snippet_Variables, variable: ^Snippet_Marker, allocator: run
 
 	// model
 	case "TM_FILENAME":
-		return utf8(base.posix_basename(base.uri_fs_path(v.model.uri, temp)), allocator)
+		return utf8(base.path_basename(base.uri_fs_path(v.model.uri, temp)), allocator)
 	case "TM_FILENAME_BASE":
-		file := base.posix_basename(base.uri_fs_path(v.model.uri, temp))
+		file := base.path_basename(base.uri_fs_path(v.model.uri, temp))
 		if idx := strings.last_index_byte(file, '.'); idx > 0 do file = file[:idx]
 		return utf8(file, allocator)
 	case "TM_DIRECTORY":
-		if base.posix_dirname(base.uri_fs_path(v.model.uri, temp)) == "." do return "", true
+		if base.path_dirname(base.uri_fs_path(v.model.uri, temp)) == "." do return "", true
 		return utf8(platform.label_service_get_uri_label(v.labels, base.resources_dirname(v.model.uri, temp), allocator = temp), allocator)
 	case "TM_DIRECTORY_BASE":
-		directory := base.posix_dirname(base.uri_fs_path(v.model.uri, temp))
+		directory := base.path_dirname(base.uri_fs_path(v.model.uri, temp))
 		if directory == "." do return "", true
-		return utf8(base.posix_basename(directory), allocator)
+		return utf8(base.path_basename(directory), allocator)
 	case "TM_FILEPATH":
 		return utf8(platform.label_service_get_uri_label(v.labels, v.model.uri, allocator = temp), allocator)
 	case "RELATIVE_FILEPATH":
@@ -247,45 +245,29 @@ MONTH_NAMES := [12]string{"January", "February", "March", "April", "May", "June"
 @(private = "file")
 resolve_time :: proc(v: ^Snippet_Variables, name: string, allocator: runtime.Allocator) -> (string16, bool) {
 	milliseconds := time.to_unix_nanoseconds(v.now) / 1_000_000
-	seconds := posix.time_t(milliseconds / 1000)
-	tm: posix.tm
-	posix.localtime_r(&seconds, &tm)
-	year := int(tm.tm_year) + 1900
+	now := base.local_time(milliseconds / 1000)
 
 	text: string
 	switch name {
-	case "YEAR": text = fmt.tprintf("%d", year)
-	case "YEAR_SHORT": text = fmt.tprintf("%02d", year % 100)
-	case "MONTH": text = fmt.tprintf("%02d", int(tm.tm_mon) + 1)
-	case "DATE": text = fmt.tprintf("%02d", int(tm.tm_mday))
-	case "HOUR": text = fmt.tprintf("%02d", int(tm.tm_hour))
-	case "MINUTE": text = fmt.tprintf("%02d", int(tm.tm_min))
-	case "SECOND": text = fmt.tprintf("%02d", int(tm.tm_sec))
+	case "YEAR": text = fmt.tprintf("%d", now.year)
+	case "YEAR_SHORT": text = fmt.tprintf("%02d", now.year % 100)
+	case "MONTH": text = fmt.tprintf("%02d", now.month)
+	case "DATE": text = fmt.tprintf("%02d", now.day)
+	case "HOUR": text = fmt.tprintf("%02d", now.hour)
+	case "MINUTE": text = fmt.tprintf("%02d", now.minute)
+	case "SECOND": text = fmt.tprintf("%02d", now.second)
 	case "MILLISECOND": text = fmt.tprintf("%03d", milliseconds % 1000)
-	case "DAY_NAME": text = DAY_NAMES[tm.tm_wday]
-	case "DAY_NAME_SHORT": text = DAY_NAMES[tm.tm_wday][:3]
-	case "MONTH_NAME": text = MONTH_NAMES[tm.tm_mon]
-	case "MONTH_NAME_SHORT": text = MONTH_NAMES[tm.tm_mon][:3]
+	case "DAY_NAME": text = DAY_NAMES[now.weekday]
+	case "DAY_NAME_SHORT": text = DAY_NAMES[now.weekday][:3]
+	case "MONTH_NAME": text = MONTH_NAMES[now.month - 1]
+	case "MONTH_NAME_SHORT": text = MONTH_NAMES[now.month - 1][:3]
 	case "SECONDS_UNIX": text = fmt.tprintf("%d", milliseconds / 1000)
 	case "MILLISECONDS_UNIX": text = fmt.tprintf("%d", milliseconds)
 	case "TIMEZONE_OFFSET":
-		minutes := abs(int(tm.tm_gmtoff)) / 60
-		text = fmt.tprintf("%s%02d:%02d", "-" if tm.tm_gmtoff < 0 else "+", minutes / 60, minutes % 60)
-	case "TIMEZONE_NAME": text = timezone_name()
+		minutes := abs(now.offset) / 60
+		text = fmt.tprintf("%s%02d:%02d", "-" if now.offset < 0 else "+", minutes / 60, minutes % 60)
+	case "TIMEZONE_NAME": text = base.time_zone_name()
 	case: return "", false
 	}
 	return base.string_to_utf16(text, allocator), true
-}
-
-// The IANA name, like "Europe/Paris". Temporary.
-@(private = "file")
-timezone_name :: proc() -> string {
-	if name, ok := os.lookup_env("TZ", context.temp_allocator); ok && name != "" do return strings.trim_prefix(name, ":")
-	buffer: [1024]c.char
-	n := posix.readlink("/etc/localtime", raw_data(buffer[:]), len(buffer))
-	if n > 0 {
-		path := string((cast([^]u8)raw_data(buffer[:]))[:n])
-		if i := strings.index(path, "zoneinfo/"); i >= 0 do return strings.clone(path[i + len("zoneinfo/"):], context.temp_allocator)
-	}
-	return "UTC"
 }

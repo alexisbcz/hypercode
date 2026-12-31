@@ -112,6 +112,7 @@ results_tree_create :: proc(w: ^wb.Workbench, results: ^Search_Results, context_
 			on_expanded_change = {t, on_expanded},
 		},
 		render = {
+			aria_label = "Search",
 			item_height = 22,
 			sticky_folders = wb.sh_bool(w, "workbench.tree.enableStickyScroll", true),
 			rows = {
@@ -269,7 +270,7 @@ is_before :: proc(a, b: Entry_Sort) -> bool {
 	c := 0
 	switch sort_order {
 	case "fileNames": c = base.compare_file_names(a.name, b.name)
-	case "type": c = base.compare(base.posix_extname(a.name), base.posix_extname(b.name))
+	case "type": c = base.compare(base.path_extname(a.name), base.path_extname(b.name))
 	case "modified":
 		// Unsaved documents are the newest
 		x, y := a.file.data.modified, b.file.data.modified

@@ -329,7 +329,7 @@ on_store_event :: proc(data: rawptr, store_event: ^path_store.Event) {
 		return
 	}
 	if event.canonical_changed do invalidate_known_paths(c)
-	if is_path_mutation(&event) do clear_drag_session(c)
+	if remap && !drag_survives(c, &event) do clear_drag_session(c)
 	focus := strings.clone(c.focused_path, context.temp_allocator)
 	if remap do focus = apply_mutation_state(c, &event)
 	if additions, extended := extend_search(c, &event); extended {
@@ -348,6 +348,17 @@ on_store_event :: proc(data: rawptr, store_event: ^path_store.Event) {
 		}
 	}
 	if mutation, ok := to_mutation_event(&event, context.temp_allocator); ok do emit_mutation(c, &mutation)
+}
+
+// Upstream ends a drag with every change. Here a closed folder opens and loads its files under the pointer, and other programs
+// write files, so only the end or a move of what is dragged, or of its target, counts.
+@(private = "file")
+drag_survives :: proc(c: ^File_Tree_Controller, event: ^path_store.Event) -> bool {
+	session := c.drag_session.? or_return
+	for path in session.dragged_paths do if moved, ok := remap_path_through_mutation(path, event); !ok || moved != path do return false
+	if !session.has_target || session.target.directory_path == "" do return true
+	moved, ok := remap_path_through_mutation(session.target.directory_path, event)
+	return ok && moved == session.target.directory_path
 }
 
 @(private = "file")

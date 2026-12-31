@@ -7,7 +7,6 @@ package wb_ext_host
 import "core:fmt"
 import "core:os"
 import "core:strings"
-import "core:sys/posix"
 import "core:time"
 import "core:unicode/utf8"
 import "hc:base"
@@ -214,10 +213,8 @@ output_log :: proc(s: ^Service, level: x.Log_Level, text: string) {
 		s.output.stale = true
 	}
 	names := [x.Log_Level]string{.Trace = "trace", .Debug = "debug", .Info = "info", .Warning = "warning", .Error = "error"}
-	seconds := posix.time_t(time.to_unix_seconds(time.now()))
-	now: posix.tm
-	posix.localtime_r(&seconds, &now)
-	fmt.sbprintf(b, "%02d:%02d:%02d [%s] %s\n", now.tm_hour, now.tm_min, now.tm_sec, names[level], strings.trim_right_space(text))
+	now := base.local_time(time.to_unix_seconds(time.now()))
+	fmt.sbprintf(b, "%02d:%02d:%02d [%s] %s\n", now.hour, now.minute, now.second, names[level], strings.trim_right_space(text))
 	if s.output.active == HOST_CHANNEL do schedule(s)
 }
 

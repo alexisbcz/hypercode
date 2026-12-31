@@ -372,12 +372,12 @@ host_start :: proc(h: ^Host) {
 	}
 	h.run = r
 	h.started_at = time.tick_now()
-	home := lsp.environment_get(h.options.environment, "HOME")
+	home := base.home_folder() when ODIN_OS == .Windows else lsp.environment_get(h.options.environment, "HOME")
 	sync.atomic_add(&r.refs, 1) // for on_exit
 	process, err := lsp.process_spawn({
 		command = node,
 		arguments = {path, "--skipWorkspaceStorageLock"},
-		working_directory = home if os.is_directory(home) else "/",
+		working_directory = home if os.is_directory(home) else base.win_system_folder() when ODIN_OS == .Windows else "/",
 		environment = host_environment(h.options.environment, r.connection.path),
 		data = r,
 		on_output = on_output,

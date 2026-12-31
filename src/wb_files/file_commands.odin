@@ -173,7 +173,7 @@ register_file_commands :: proc() {
 		_, _, targets := targets_of(w, args)
 		for item in targets do if !item.is_directory do open_resource(w, item.resource, {preserve_focus = true, pinned = len(targets) > 1})
 	})
-	command("explorer.revealInFinder", "Reveal in Finder", proc(w: ^wb.Workbench, args: []any) {
+	command("explorer.revealInFinder", platform.REVEAL_LABEL, proc(w: ^wb.Workbench, args: []any) {
 		_, _, targets := targets_of(w, args)
 		paths := make([dynamic]string, temp())
 		for item in targets do if item.resource.scheme == base.SCHEMAS_FILE do append(&paths, base.uri_fs_path(item.resource, temp()))
@@ -308,7 +308,7 @@ register_open_editors_menus :: proc() {
 		when_:            ^platform.Context_Key_Expression,
 	}
 	items := [?]Item {
-		{"revealFileInOS", "Reveal in Finder", "navigation", 20, all_of(editor, on_disk)},
+		{"revealFileInOS", platform.REVEAL_LABEL, "navigation", 20, all_of(editor, on_disk)},
 		{"copyFilePath", "Copy Path", "1_cutcopypaste", 10, all_of(editor, on_disk)},
 		{"copyRelativeFilePath", "Copy Relative Path", "1_cutcopypaste", 20, all_of(editor, on_disk)},
 		{"workbench.action.files.save", "Save", "2_save", 10, all_of(editor, dirty)},

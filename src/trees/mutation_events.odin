@@ -6,14 +6,6 @@ import "base:runtime"
 import "core:strings"
 import "hc:path_store"
 
-@(private)
-is_path_mutation :: proc(event: ^path_store.Event) -> bool {
-	#partial switch event.operation {
-	case .Add, .Remove, .Move, .Batch: return true
-	}
-	return false
-}
-
 // The edits of a batch, or the event itself.
 @(private)
 event_edits :: proc(event: ^path_store.Event) -> []path_store.Event {

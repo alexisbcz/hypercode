@@ -4,6 +4,7 @@ package extensions
 
 import "core:hash"
 import "core:strings"
+import "hc:base"
 
 @(private = "file")
 MAX_ENTRIES :: 50_000
@@ -37,10 +38,26 @@ relative_path_problem :: proc(name: string) -> string {
 		if c == '\\' || c == ':' do return "has a path of another system"
 		if c < 32 || c == 127 do return "has a name with control characters"
 	}
+	when ODIN_OS == .Windows {
+		// Windows would make another file of these, or a device
+		for c in transmute([]u8)name do switch c {
+		case '<', '>', '"', '|', '?', '*': return "has a name that Windows does not allow"
+		}
+	}
 	rest := name
 	for part in strings.split_iterator(&rest, "/") {
 		if part == ".." do return "leads out of the folder"
 		if len(part) > 255 do return "has a name that is too long"
+		when ODIN_OS == .Windows do if part != "." {
+			if strings.has_suffix(part, ".") || strings.has_suffix(part, " ") do return "has a name that Windows does not allow"
+			stem := strings.trim_right(part[:strings.index_byte(part, '.')] if strings.contains_rune(part, '.') else part, " ")
+			for device in ([?]string{"CON", "PRN", "AUX", "NUL", "CONIN$", "CONOUT$"}) do if strings.equal_fold(stem, device) do return "has the name of a device"
+			if len(stem) > 3 && (strings.equal_fold(stem[:3], "COM") || strings.equal_fold(stem[:3], "LPT")) {
+				switch stem[3:] {
+				case "0" ..= "9", "\u00b9", "\u00b2", "\u00b3": if len(stem) == 4 || stem[3] >= 0x80 do return "has the name of a device"
+				}
+			}
+		}
 	}
 	return ""
 }
@@ -104,7 +121,7 @@ zip_read :: proc(b: []u8, e: Zip_Entry, allocator := context.allocator, limit :=
 		copy(data, packed)
 	case 8:
 		data = make([]u8, e.size, allocator)
-		if !inflate(packed, data) {
+		if size, ok := base.inflate(packed, data); !ok || size != len(data) {
 			delete(data, allocator)
 			return nil, "is damaged"
 		}
@@ -115,175 +132,4 @@ zip_read :: proc(b: []u8, e: Zip_Entry, allocator := context.allocator, limit :=
 		return nil, "is damaged"
 	}
 	return data, ""
-}
-
-// ---------------------------------------------------------------------------------------------------------------------
-// DEFLATE into a buffer whose size is known, so a small archive cannot fill the memory
-
-@(private = "file")
-Bits :: struct {
-	data:   []u8,
-	pos:    int,
-	hold:   u32,
-	count:  uint,
-	failed: bool, // the data ended too early
-}
-
-@(private = "file")
-take :: proc(s: ^Bits, n: uint) -> int {
-	for s.count < n {
-		if s.pos >= len(s.data) {
-			s.failed = true
-			return 0
-		}
-		s.hold |= u32(s.data[s.pos]) << s.count
-		s.pos += 1
-		s.count += 8
-	}
-	value := s.hold & (1 << n - 1)
-	s.hold >>= n
-	s.count -= n
-	return int(value)
-}
-
-@(private = "file")
-Huffman :: struct {
-	counts:  [16]int, // codes of each length
-	symbols: [288]u16, // in the order of the codes
-}
-
-// false if there are more codes than fit, or fewer, unless there is only one.
-@(private = "file")
-huffman_init :: proc(h: ^Huffman, lengths: []u8) -> bool {
-	h^ = {}
-	for l in lengths do h.counts[l] += 1
-	used := len(lengths) - h.counts[0]
-	h.counts[0] = 0
-	left := 1
-	for length in 1 ..< 16 {
-		left = left << 1 - h.counts[length]
-		if left < 0 do return false
-	}
-	offsets: [16]int
-	for length in 1 ..< 15 do offsets[length + 1] = offsets[length] + h.counts[length]
-	for l, symbol in lengths do if l != 0 {
-		h.symbols[offsets[l]] = u16(symbol)
-		offsets[l] += 1
-	}
-	return left == 0 || used <= 1
-}
-
-@(private = "file")
-decode :: proc(s: ^Bits, h: ^Huffman) -> int {
-	code, first, index := 0, 0, 0
-	for length in 1 ..< 16 {
-		code |= take(s, 1)
-		if s.failed do return -1
-		count := h.counts[length]
-		if code - count < first do return int(h.symbols[index + code - first])
-		index += count
-		first = (first + count) << 1
-		code <<= 1
-	}
-	return -1
-}
-
-@(private = "file", rodata)
-LENGTH_BASE := [29]int{3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 15, 17, 19, 23, 27, 31, 35, 43, 51, 59, 67, 83, 99, 115, 131, 163, 195, 227, 258}
-@(private = "file", rodata)
-LENGTH_EXTRA := [29]uint{0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 5, 0}
-@(private = "file", rodata)
-DISTANCE_BASE := [30]int{1, 2, 3, 4, 5, 7, 9, 13, 17, 25, 33, 49, 65, 97, 129, 193, 257, 385, 513, 769, 1025, 1537, 2049, 3073, 4097, 6145, 8193, 12289, 16385, 24577}
-@(private = "file", rodata)
-DISTANCE_EXTRA := [30]uint{0, 0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10, 11, 11, 12, 12, 13, 13}
-@(private = "file", rodata)
-LENGTH_ORDER := [19]int{16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15}
-
-// true if `packed` fills `out` exactly.
-@(private = "file")
-inflate :: proc(packed, out: []u8) -> bool {
-	s := Bits{data = packed}
-	at := 0
-	literals, distances: Huffman
-	for is_last := false; !is_last; {
-		is_last = take(&s, 1) == 1
-		kind := take(&s, 2)
-		if s.failed do return false
-		switch kind {
-		case 0:
-			s.hold, s.count = 0, 0
-			if s.pos + 4 > len(packed) do return false
-			size := le16(packed, s.pos)
-			if size != ~le16(packed, s.pos + 2) & 0xffff do return false
-			s.pos += 4
-			if s.pos + size > len(packed) || at + size > len(out) do return false
-			copy(out[at:], packed[s.pos:][:size])
-			s.pos += size
-			at += size
-			continue
-		case 1:
-			lengths: [288]u8
-			for &l, i in lengths do l = 8 if i < 144 else 9 if i < 256 else 7 if i < 280 else 8
-			_ = huffman_init(&literals, lengths[:])
-			for &l in lengths[:30] do l = 5
-			_ = huffman_init(&distances, lengths[:30]) // two codes are not in use, so it is not complete
-		case 2:
-			literal_count, distance_count, length_count := take(&s, 5) + 257, take(&s, 5) + 1, take(&s, 4) + 4
-			if s.failed || literal_count > 286 || distance_count > 30 do return false
-			lengths: [320]u8
-			for i in 0 ..< length_count do lengths[LENGTH_ORDER[i]] = u8(take(&s, 3))
-			if s.failed || !huffman_init(&literals, lengths[:19]) do return false
-			codes := literals
-			lengths = {}
-			for i := 0; i < literal_count + distance_count; {
-				symbol := decode(&s, &codes)
-				if symbol < 0 do return false
-				if symbol < 16 {
-					lengths[i] = u8(symbol)
-					i += 1
-					continue
-				}
-				value: u8
-				repeat := 0
-				switch symbol {
-				case 16:
-					if i == 0 do return false
-					value = lengths[i - 1]
-					repeat = 3 + take(&s, 2)
-				case 17: repeat = 3 + take(&s, 3)
-				case: repeat = 11 + take(&s, 7)
-				}
-				if s.failed || i + repeat > literal_count + distance_count do return false
-				for _ in 0 ..< repeat {
-					lengths[i] = value
-					i += 1
-				}
-			}
-			if lengths[256] == 0 do return false // no end
-			if !huffman_init(&literals, lengths[:literal_count]) || !huffman_init(&distances, lengths[literal_count:][:distance_count]) do return false
-		case: return false
-		}
-		for {
-			symbol := decode(&s, &literals)
-			if symbol < 0 do return false
-			if symbol == 256 do break
-			if symbol < 256 {
-				if at >= len(out) do return false
-				out[at] = u8(symbol)
-				at += 1
-				continue
-			}
-			if symbol - 257 >= len(LENGTH_BASE) do return false
-			length := LENGTH_BASE[symbol - 257] + take(&s, LENGTH_EXTRA[symbol - 257])
-			code := decode(&s, &distances)
-			if code < 0 || code >= len(DISTANCE_BASE) do return false
-			distance := DISTANCE_BASE[code] + take(&s, DISTANCE_EXTRA[code])
-			if s.failed || distance > at || at + length > len(out) do return false
-			for _ in 0 ..< length {
-				out[at] = out[at - distance]
-				at += 1
-			}
-		}
-	}
-	return at == len(out)
 }

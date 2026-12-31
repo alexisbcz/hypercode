@@ -6,6 +6,7 @@ import "core:fmt"
 import "core:strconv"
 import "hc:base"
 import "hc:dom"
+import "hc:platform"
 import wb "hc:workbench"
 
 Repositories_View :: struct {
@@ -61,7 +62,7 @@ repositories_view_create :: proc(_: rawptr, w: ^wb.Workbench, view: ^wb.View) ->
 			{label = "Open in New Window", id = int(Item.Open_Window)},
 			{},
 			{label = "Copy Path", id = int(Item.Copy_Path)},
-			{label = "Reveal in Finder", id = int(Item.Reveal)},
+			{label = platform.REVEAL_LABEL, id = int(Item.Reveal)},
 			{},
 			{label = "Close Repository", id = int(Item.Close)},
 		}, repository_retain(r), proc(data: rawptr, id: int) {

@@ -29,13 +29,23 @@ host_from_window :: proc(w: ^gfx.Window) -> Host {
 		clipboard_write = write_clipboard,
 		start_drag = proc(data: rawptr, source: gfx.Drag_Source) -> bool {return gfx.window_start_drag((^gfx.Window)(data), source)},
 		load_resource = read_file,
+		window_scale = proc(data: rawptr) -> f64 {
+			_, scale := gfx.window_size((^gfx.Window)(data))
+			return f64(scale)
+		},
+		accessible_event = proc(data: rawptr, id: gfx.Accessible_Id, event: gfx.Accessible_Event) {gfx.window_accessible_event((^gfx.Window)(data), id, event)},
+		accessible_gone = proc(data: rawptr, id: gfx.Accessible_Id) {gfx.window_accessible_gone((^gfx.Window)(data), id)},
+		announce = proc(data: rawptr, text: string, assertive: bool) {gfx.window_announce((^gfx.Window)(data), text, assertive)},
+		source_ended = proc(data: rawptr) {gfx.window_set_accessible_source((^gfx.Window)(data), {})},
 	}
 }
 
 // A document that fills `w`. Forward every event of the window to document_handle_event.
 document_create_for_window :: proc(w: ^gfx.Window, allocator := context.allocator) -> ^Document {
 	size, scale := gfx.window_size(w)
-	return document_create(host_from_window(w), f64(size.x), f64(size.y), f64(scale), allocator)
+	d := document_create(host_from_window(w), f64(size.x), f64(size.y), f64(scale), allocator)
+	gfx.window_set_accessible_source(w, accessible_source(d))
+	return d
 }
 
 @(private = "file")

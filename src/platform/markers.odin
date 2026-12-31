@@ -102,6 +102,7 @@ Marker :: struct {
 	owner:      string,
 	resource:   base.Uri,
 	using data: Marker_Data,
+	serial:     u64, // of the change that brought it: equal markers of a later change are other ones
 }
 
 Marker_Statistics :: struct {

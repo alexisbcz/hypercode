@@ -69,6 +69,7 @@ Ui_Services :: struct {
 	accessibility:     ^platform_ui.Workbench_Accessibility_Service,
 	context_views:     ^platform_ui.Context_View_Service,
 	context_menus:     ^platform_ui.Context_Menu_Service,
+	action_widgets:    ^platform_ui.Action_Widget_Service,
 	action_view_items: ^platform_ui.Action_View_Item_Service,
 	lists:             ^platform_ui.List_Service,
 	markdown:          ^platform_ui.Markdown_Renderer_Service,

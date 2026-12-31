@@ -881,7 +881,7 @@ add_worktree :: proc(s: ^Scm, r: ^Repository) {
 		parent, ok := flow_folder(f, "Choose the folder in which the worktree is created", "Create Worktree Here")
 		if !ok do return
 		folder, _ := strings.replace_all(name, "/", "-")
-		path := fmt.tprintf("%s/%s-%s", parent, base.posix_basename(f.root), folder)
+		path := fmt.tprintf("%s/%s-%s", parent, base.path_basename(f.root), folder)
 		if os.exists(path) {
 			flow_notify(f, .Error, "\"%s\" already exists.", path)
 			return
@@ -904,7 +904,7 @@ worktree_do :: proc(s: ^Scm, r: ^Repository, remove: bool) {
 			return
 		}
 		picks := make([]Pick, len(trees))
-		for tree, i in trees do picks[i] = {label = base.posix_basename(tree.path), description = tree.branch if tree.branch != "" else tree.oid[:min(8, len(tree.oid))], detail = tree.path}
+		for tree, i in trees do picks[i] = {label = base.path_basename(tree.path), description = tree.branch if tree.branch != "" else tree.oid[:min(8, len(tree.oid))], detail = tree.path}
 		index := flow_pick(f, "Worktrees", "Select a worktree to delete" if a.flag else "Select a worktree to open", picks)
 		if index < 0 do return
 		tree := trees[index]
@@ -916,7 +916,7 @@ worktree_do :: proc(s: ^Scm, r: ^Repository, remove: bool) {
 		if os.exists(tree.path) do changed = string(flow_git(f, {lane = .Read, directory = tree.path}, "status", "--porcelain").stdout)
 		detail := tree.path
 		if changed != "" do detail = fmt.tprintf("%s\n\nThe uncommitted changes in these files will be FOREVER LOST:\n%s", detail, first_lines(changed, 10))
-		if !flow_confirm(f, fmt.tprintf("Are you sure you want to delete the worktree \"%s\"?", base.posix_basename(tree.path)), detail, "&&Delete Worktree") do return
+		if !flow_confirm(f, fmt.tprintf("Are you sure you want to delete the worktree \"%s\"?", base.path_basename(tree.path)), detail, "&&Delete Worktree") do return
 		if changed != "" do flow_check(f, flow_git(f, {lane = .Write}, "worktree", "remove", "--force", "--", tree.path), "The worktree was not deleted")
 		else do flow_check(f, flow_git(f, {lane = .Write}, "worktree", "remove", "--", tree.path), "The worktree was not deleted")
 	}, proc(f: ^Flow) {
@@ -997,8 +997,8 @@ clone_run :: proc(f: ^Flow) {
 	if at := strings.last_index_any(name, "/:"); at >= 0 do name = name[at + 1:]
 	if name == "" || name == "." || name == ".." || strings.has_prefix(name, "-") do name = "repository"
 	parent := f.settings.clone_directory
-	if strings.has_prefix(parent, "~/") do for v in f.client.environment do if strings.has_prefix(v, "HOME=") do parent = strings.concatenate({v[5:], parent[1:]})
-	if !strings.has_prefix(parent, "/") || !os.is_directory(parent) {
+	parent = expand_home(f.client.environment, parent)
+	if !base.path_is_absolute(parent) || !os.is_directory(parent) {
 		ok: bool
 		parent, ok = flow_folder(f, "Choose a folder to clone the repository into", "Select as Repository Destination")
 		if !ok do return
@@ -1046,7 +1046,7 @@ init_repository :: proc(s: ^Scm) {
 		case 1: target = folders.paths[0]
 		case:
 			picks := make([dynamic]Pick)
-			for path in folders.paths do append(&picks, Pick{label = base.posix_basename(path), description = path, icon = "codicon codicon-folder"})
+			for path in folders.paths do append(&picks, Pick{label = base.path_basename(path), description = path, icon = "codicon codicon-folder"})
 			append(&picks, Pick{label = "Choose Folder...", icon = "codicon codicon-folder-opened"})
 			index := flow_pick(f, "Initialize Repository", "Pick a workspace folder to initialize a git repo in", picks[:])
 			if index < 0 do return

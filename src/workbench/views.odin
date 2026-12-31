@@ -708,6 +708,28 @@ views_move_view :: proc(w: ^Workbench, view: ^View, target: ^View_Container, bef
 	views_save(w.views)
 }
 
+// Whether all views of a container may go into another one.
+@(private)
+views_can_merge :: proc(from, target: ^View_Container) -> bool {
+	if from == nil || from == target || len(from.views) == 0 do return false
+	for view in from.views do if view.descriptor.cannot_move do return false
+	return true
+}
+
+// A container that is dropped on a view: its views go there, hidden ones stay hidden.
+@(private)
+views_merge_container :: proc(w: ^Workbench, from, target: ^View_Container, before: ^View) {
+	list := slice.clone(from.views[:], context.temp_allocator) // `from` may go with its last view
+	shown := list[0]
+	#reverse for view in list do if !view.hidden do shown = view
+	for view in list {
+		hidden := view.hidden
+		views_move_view(w, view, target, before)
+		if hidden do views_set_view_hidden(w, view.descriptor.id, true)
+	}
+	views_open_view(w, shown.descriptor.id, true)
+}
+
 // Into a container of its own.
 views_move_view_to_location :: proc(w: ^Workbench, view: ^View, location: View_Container_Location, before: ^View_Container = nil) {
 	if view.descriptor.cannot_move do return

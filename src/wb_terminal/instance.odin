@@ -361,7 +361,7 @@ instance_update_title :: proc(i: ^Instance) {
 	}
 	if title == "" do title = fixed
 	if title == "" do title = i.launch.profile
-	if title == "" do title = base.posix_basename(i.launch.shell if i.launch.shell != "" else pty.default_shell(context.temp_allocator))
+	if title == "" do title = base.path_basename(i.launch.shell if i.launch.shell != "" else pty.default_shell(context.temp_allocator))
 	if title == i.title && description == i.description do return
 	wb.sh_assign(&i.title, title)
 	wb.sh_assign(&i.description, description)

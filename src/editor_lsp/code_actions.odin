@@ -59,6 +59,10 @@ provide_code_actions :: proc(data: rawptr, model: ^ec.Text_Model, selection: ec.
 		actions := make([dynamic]ec.Code_Action, q.allocator)
 		for &item in list do switch &v in item {
 		case lsp.Command:
+			if v.command == CSS_APPLY_CODE_ACTION {
+				if action, is_edit := css_code_action(q, &v); is_edit do append(&actions, action)
+				continue
+			}
 			// A forbidden command leaves nothing to run.
 			command := resolve_command(q.registration.features, v, q.allocator)
 			if command != nil do append(&actions, ec.Code_Action{title = v.title, command = command})
@@ -69,6 +73,25 @@ provide_code_actions :: proc(data: rawptr, model: ^ec.Text_Model, selection: ec.
 		}
 		return ec.Code_Action_List{actions = actions[:]}
 	})
+}
+
+// The CSS server answers with a command that VS Code's extension carries out: replace text of one document.
+@(private = "file")
+CSS_APPLY_CODE_ACTION :: "_css.applyCodeAction"
+
+@(private = "file")
+css_code_action :: proc(q: ^Query, command: ^lsp.Command) -> (out: ec.Code_Action, ok: bool) {
+	arguments := command.arguments.? or_return
+	if len(arguments) < 3 do return
+	uri := arguments[0].(string) or_return
+	edits: []lsp.Text_Edit
+	d := lsp.Decoder{allocator = q.allocator}
+	if !lsp.text_edit_array_from_js(&d, arguments[2], &edits) do return
+	changes := make([]lsp.Map_Entry([]lsp.Text_Edit), 1, q.allocator)
+	changes[0] = {uri, edits}
+	out = {title = command.title, kind = "quickfix"}
+	set_edit(q, &out, {changes = changes})
+	return out, out.disabled == ""
 }
 
 @(private = "file")

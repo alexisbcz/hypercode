@@ -361,11 +361,11 @@ link_clicked :: proc(w: ^wb.Workbench, folder: ^platform.Workspace_Folder, e: ^d
 	path = strings.clone(path, context.temp_allocator)
 	line, column := int_of(dom.dataset_get(el, "line")), int_of(dom.dataset_get(el, "column"))
 	candidates := make([dynamic]string, context.temp_allocator)
-	if strings.has_prefix(path, "/") do append(&candidates, path)
-	else if strings.has_prefix(path, "~/") do append(&candidates, base.posix_join(os.get_env("HOME", context.temp_allocator), path[2:]))
+	if base.path_is_absolute(path) do append(&candidates, path)
+	else if strings.has_prefix(path, "~/") do append(&candidates, base.path_join(base.home_folder(context.temp_allocator), path[2:]))
 	else {
-		if folder != nil do append(&candidates, base.posix_join(base.uri_fs_path(folder.uri, context.temp_allocator), path))
-		for f in w.workspace.folders do append(&candidates, base.posix_join(base.uri_fs_path(f.uri, context.temp_allocator), path))
+		if folder != nil do append(&candidates, base.path_join(base.uri_fs_path(folder.uri, context.temp_allocator), path))
+		for f in w.workspace.folders do append(&candidates, base.path_join(base.uri_fs_path(f.uri, context.temp_allocator), path))
 	}
 	for file in candidates do if os.is_file(file) {
 		range: Maybe(ec.Range)

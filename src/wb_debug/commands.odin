@@ -182,7 +182,7 @@ WEIGHT :: int(platform.Keybinding_Weight.Workbench_Contrib)
 
 @(private)
 commands_register :: proc() {
-	CTRL :: base.KEY_MOD_WIN_CTRL
+	CTRL :: base.KEY_MOD_WIN_CTRL when base.IS_MACINTOSH else base.KEY_MOD_CTRL_CMD
 	main :: platform.MENU_MENUBAR_DEBUG_MENU
 	new_breakpoint :: platform.MENU_MENUBAR_NEW_BREAKPOINT_MENU
 	debugging, stopped, running := has(.In_Debug_Mode), is(.State, "stopped"), is(.State, "running")

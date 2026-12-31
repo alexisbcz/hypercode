@@ -250,21 +250,25 @@ marker_key :: proc(m: platform.Marker, allocator: runtime.Allocator) -> string {
 	return strings.to_string(b)
 }
 
-// Upstream compares references of markers, this compares their content.
+// Upstream compares references of markers, so markers that were set again are new ones and their decorations go back to the reported
+// place. This compares their content: a decoration stays if its marker is still the same and edits have not moved it since.
 @(private = "file")
 marker_decorations_update :: proc(s: ^Marker_Decorations_Service, d: ^Marker_Decorations, markers: []platform.Marker) -> bool {
 	// how many decorations there are to be of each content
 	wanted := make(map[string]int, context.temp_allocator)
+	serials := make(map[string]u64, context.temp_allocator)
 	keys := make([]string, len(markers), context.temp_allocator)
 	for m, i in markers {
 		keys[i] = marker_key(m, context.temp_allocator)
 		wanted[keys[i]] += 1
+		serials[keys[i]] = m.serial
 	}
 	present := make(map[string]int, context.temp_allocator)
 	removed := make([dynamic]^Marker_Decoration, context.temp_allocator)
 	kept := 0
 	for m in d.markers {
-		if key, count := m.key, wanted[m.key]; count > present[key] {
+		if key, count := m.key, wanted[m.key]; count > present[key] && is_in_place(d.model, m, serials[key]) {
+			m.marker.serial = serials[key]
 			present[key] += 1
 			d.markers[kept] = m
 			kept += 1
@@ -286,7 +290,7 @@ marker_decorations_update :: proc(s: ^Marker_Decorations_Service, d: ^Marker_Dec
 		}
 		entry := new(Marker_Decoration, s.allocator)
 		entry.key = strings.clone(keys[i], s.allocator)
-		entry.marker = {strings.clone(m.owner, s.allocator), base.uri_clone(m.resource, s.allocator), platform.marker_data_clone(m.data, s.allocator)}
+		entry.marker = {strings.clone(m.owner, s.allocator), base.uri_clone(m.resource, s.allocator), platform.marker_data_clone(m.data, s.allocator), m.serial}
 		append(&added, entry)
 		append(&new_decorations, Model_Delta_Decoration{create_decoration_range(d.model, &entry.marker), decoration_options(m)})
 	}
@@ -297,6 +301,13 @@ marker_decorations_update :: proc(s: ^Marker_Decorations_Service, d: ^Marker_Dec
 		append(&d.markers, entry)
 	}
 	return true
+}
+
+@(private = "file")
+is_in_place :: proc(model: ^Text_Model, m: ^Marker_Decoration, serial: u64) -> bool {
+	if m.marker.serial == serial do return true
+	range, ok := text_model_get_decoration_range(model, m.id)
+	return ok && range == create_decoration_range(model, &m.marker)
 }
 
 @(private = "file")

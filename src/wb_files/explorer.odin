@@ -220,6 +220,7 @@ tree_create :: proc(e: ^Explorer, expanded: []string) {
 			on_expanded_change = {e, on_expanded},
 		},
 		render = {
+			aria_label = "Files Explorer",
 			rows = explorer_row_hooks(e),
 			item_height = 22,
 			sticky_folders = wb.sh_bool(e.w, "workbench.tree.enableStickyScroll", true),

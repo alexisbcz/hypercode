@@ -619,10 +619,10 @@ check_url :: proc(data: rawptr, url: string, kind: words.Url_Kind, allocator := 
 		if uri.authority != "" || !in_workspace(p.w, uri) do return "", false
 		path := base.uri_fs_path(uri, context.temp_allocator)
 		if strings.contains_any(path, "?#") do return "", false // the document would cut them off
-		return strings.concatenate({"file://", path}, allocator), true
+		return base.file_url(path, allocator), true
 	case "https":
 		path := remote_path(p, url)
-		return strings.concatenate({"file://", path}, allocator) if path != "" else "", path != ""
+		return base.file_url(path, allocator) if path != "" else "", path != ""
 	}
 	return "", false
 }
@@ -635,27 +635,12 @@ in_workspace :: proc(w: ^wb.Workbench, uri: base.Uri) -> bool {
 	if platform.workspace_context_service_get_workspace_folder(workspace, inside) == nil do return false
 	path, error := os.get_absolute_path(base.uri_fs_path(inside, context.temp_allocator), context.temp_allocator)
 	if error != nil do return false
-	real := real_path(path) or_return
+	real := base.real_path(path) or_return
 	for folder in workspace.get_workspace(workspace.data).folders {
-		root := real_path(base.uri_fs_path(folder.uri, context.temp_allocator)) or_continue
+		root := base.real_path(base.uri_fs_path(folder.uri, context.temp_allocator)) or_continue
 		if real == root || strings.has_prefix(real, root) && (strings.has_suffix(root, "/") || real[len(root)] == '/') do return true
 	}
 	return false
-}
-
-@(private = "file")
-real_path :: proc(path: string) -> (real: string, ok: bool) {
-	name := strings.clone_to_cstring(path, context.temp_allocator)
-	buffer := make([]u8, 1024, context.temp_allocator) // PATH_MAX of macOS
-	if realpath(name, raw_data(buffer)) == nil do return
-	return string(cstring(raw_data(buffer))), true
-}
-
-foreign import libc "system:System"
-
-@(private = "file", default_calling_convention = "c")
-foreign libc {
-	realpath :: proc(path: cstring, resolved: [^]u8) -> cstring ---
 }
 
 // The downloaded picture, "" while it loads and when it may not.

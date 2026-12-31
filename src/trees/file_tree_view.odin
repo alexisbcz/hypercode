@@ -215,6 +215,7 @@ view_mount :: proc(v: ^File_Tree_View, shadow: ^dom.Node, wrapper: ^dom.Element,
 	v.root = div(wrapper, "data-file-tree-virtualized-root")
 	dom.set_id(v.root, v.root_id)
 	dom.set_attribute(v.root, "role", "tree")
+	set_or_remove_attribute(v.root, "aria-label", v.options.aria_label)
 	dom.set_attribute(v.root, "tabindex", "-1")
 	dom.set_aria_bool(v.root, "aria-multiselectable", !v.options.single_selection)
 	dom.style_set(v.root, .Outline, "none")

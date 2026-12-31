@@ -115,7 +115,7 @@ take_side :: proc(s: ^Scm, r: ^Repository, paths: []string, ours: bool) {
 	f := action_create(s, r, "Resolving Conflicts", proc(f: ^Flow) {
 		a := cast(^Take)f.data
 		side := "current" if a.ours else "incoming"
-		message := fmt.tprintf("Are you sure you want to use the %s version of \"%s\"?", side, base.posix_basename(a.paths[0])) if len(a.paths) == 1 else fmt.tprintf("Are you sure you want to use the %s version of %d files?", side, len(a.paths))
+		message := fmt.tprintf("Are you sure you want to use the %s version of \"%s\"?", side, base.path_basename(a.paths[0])) if len(a.paths) == 1 else fmt.tprintf("Are you sure you want to use the %s version of %d files?", side, len(a.paths))
 		detail := fmt.tprintf("The other side, and what was already resolved by hand, will be lost in:\n%s", name_list(a.paths))
 		if !flow_confirm(f, message, detail, "&&Use This Version") || !flow_hold(f, .Write) do return
 		if !flow_check(f, flow_git(f, {paths = a.paths}, "checkout", "--ours" if a.ours else "--theirs"), "The version was not taken") do return

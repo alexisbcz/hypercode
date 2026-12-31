@@ -60,7 +60,8 @@ sticky_init :: proc(v: ^Terminal_View) {
 		send_event(cast(^Terminal_View)data, Open_Menu{e.client_x, e.client_y, true})
 	})
 	if hover := base_ui.get_base_layer_hover_delegate(); hover.setup_delayed_hover_at_mouse != nil {
-		title := "Navigate to Command" if v.settings.no_key_bindings else "Navigate to Command\nScroll to Previous Command (⌘↑)\nScroll to Next Command (⌘↓)"
+		UP, DOWN :: "⌘↑" when ODIN_OS == .Darwin else "Ctrl+UpArrow", "⌘↓" when ODIN_OS == .Darwin else "Ctrl+DownArrow"
+		title := "Navigate to Command" if v.settings.no_key_bindings else "Navigate to Command\nScroll to Previous Command (" + UP + ")\nScroll to Next Command (" + DOWN + ")"
 		t.hover = hover.setup_delayed_hover_at_mouse(hover.data, t.overlay, {options = {content = title}}, {})
 	}
 }

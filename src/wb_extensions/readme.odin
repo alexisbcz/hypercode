@@ -132,7 +132,7 @@ check_url :: proc(data: rawptr, url: string, kind: words.Url_Kind, allocator := 
 	}
 	path, state := picture_get(source, README_SIZE)
 	switch state {
-	case .Ready: return strings.concatenate({"file://", path}, allocator), true
+	case .Ready: return base.file_url(path, allocator), true
 	case .Failed:
 	case .Loading:
 		for s in r.waiting do if s == source do return "", false
@@ -151,23 +151,9 @@ file_of :: proc(r: ^Readme, url: string) -> (path: string, ok: bool) {
 	if err != nil do return
 	info, stat_err := os.lstat(real, context.temp_allocator)
 	if stat_err != nil || info.type != .Regular do return
-	real = real_path(real) or_return
-	root := real_path(r.folder) or_return
+	real = base.real_path(real) or_return
+	root := base.real_path(r.folder) or_return
 	return real, strings.has_prefix(real, joined(root, "/"))
-}
-
-@(private = "file")
-real_path :: proc(path: string) -> (real: string, ok: bool) {
-	buffer := make([]u8, 1024, context.temp_allocator) // PATH_MAX of macOS
-	if realpath(strings.clone_to_cstring(path, context.temp_allocator), raw_data(buffer)) == nil do return
-	return string(cstring(raw_data(buffer))), true
-}
-
-foreign import libc "system:System"
-
-@(private = "file", default_calling_convention = "c")
-foreign libc {
-	realpath :: proc(path: cstring, resolved: [^]u8) -> cstring ---
 }
 
 @(private = "file")

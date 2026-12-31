@@ -41,5 +41,35 @@ Third round, same day, and working: clangd (problems, hover, completion, inlay h
 All scripted tests also end with a normal quit while freed memory is overwritten (`MallocScribble=1 MallocPreScribble=1`), which shows most uses
 of freed memory. `-sanitize:address` does not start with this compiler.
 
+Fourth round, 2026-12-31, and working after the fixes below:
+- Language servers: typescript-language-server, pyright, gopls, ols and the CSS, HTML and JSON servers of VS Code (problems, hover, completion with
+  imports, signature help, definition, references, rename over two files, formatting, quick fixes, outline, as far as each has them); inlay hints
+  and semantic colours with TypeScript and gopls; a server that is slow, one that crashes, and saving while it works.
+- Debuggers: debugpy, Delve and js-debug (launch, attach, conditional and log points, steps, exceptions, setting a variable, watch, console,
+  input in the terminal, restart, stop).
+- Dragging with scripted mouse events: tabs, explorer, files from outside, selected text, sashes, views, terminal tabs.
+- Input methods, with the calls that macOS makes (`NSTextInputClient`): Japanese, Chinese, Korean, emoji, dictation, accents; in the editor with
+  several cursors, find box, quick open, settings, terminal.
+
+- [x] Squiggles stayed where they were when the server moved a problem (`marker_decorations_service.odin`: markers are now told apart by a serial).
+- [x] The quick fix menu never opened: nothing made its service (`action_widgets` in `src/workbench/window.odin`).
+- [x] Quick fixes of the CSS server were left out: they are commands that VS Code's extension carries out (`css_code_action`).
+- [x] Rows of the references list broke into two lines (`wraps_between` in `src/dom/inline.odin`).
+- [x] The breakpoint widget and other zones opened at the top of the editor (`overlay_widgets.odin` took their `top` away).
+- [x] Go programs could not read input, and their output was lost: Delve runs in the terminal, or with `outputMode: remote`.
+- [x] Debuggers could not attach: no `${command:pickProcess}`; debugpy ignored `connect`.
+- [x] A variable of a Node program kept its old value on the screen after it was set (`expression_set`).
+- [x] Changed values in the debug views were covered by a solid colour. js-debug showed whole paths.
+- [x] A file dragged in the explorer over a folder that opened was copied without a question instead of moved.
+- [x] A view container dropped on another did not join it. A terminal could not be dropped on another one (tabs acted when the button went down).
+      The list of terminals did not follow the active one.
+- [x] A composition was thrown away by a click or a change of focus instead of kept. The candidate window stood at the start of the composition.
+
+- [x] A damaged PNG printed in the terminal, or used as a picture, could freeze the editor and fill the memory (`core:image/png`): now `base.png_decode`
+      and `gfx.jpeg_load`, tried with 306 damaged files in the terminal.
+
 Open:
-- [ ] Not tried yet: other language servers and debuggers, dragging, IME, VoiceOver.
+- [ ] VoiceOver: the tree was read and driven by another program through the Accessibility API, but nobody has listened to it.
+- [ ] Not tried yet: rust-analyzer, zls, debugging with `console: externalTerminal`, a remote debugger, dragging with the
+      system's own drag session (to and from Finder), real input sources and dead keys of the keyboard (macOS composes only for the active app).
+- [ ] TypeScript 7 has no `tsserver`: typescript-language-server refuses it. Its own server (`tsc --lsp --stdio`) is not a built-in definition.

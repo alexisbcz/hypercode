@@ -213,7 +213,7 @@ show_next :: proc(d: ^Dialogs) {
 	a := d.queue[0]
 	a.shown = true
 	base.fire(&d.service.on_will_show_dialog, struct{}{})
-	native := !a.custom && sh_string(d.w, "window.dialogStyle", "native") == "native"
+	native := !a.custom && !base.IS_LINUX && sh_string(d.w, "window.dialogStyle", "native") == "native"
 	if native do show_native(a)
 	else do show_custom(a)
 }

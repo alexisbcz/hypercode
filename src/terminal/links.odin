@@ -348,7 +348,7 @@ detect_local :: proc(s: ^Session, line: Line_Text) -> []Link {
 		if has_suffix do end = suffix.index + suffix.length
 
 		candidates := make([dynamic]Candidate, context.temp_allocator)
-		if base.posix_is_absolute(path) || path[0] == '~' || strings.has_prefix(path, "file://") {
+		if base.path_is_absolute(path) || path[0] == '~' || strings.has_prefix(path, "file://") {
 			append(&candidates, Candidate{path, 0})
 		} else {
 			// The directory of the command that printed the line gives an exact path.
@@ -459,7 +459,7 @@ paths_in_command_cwd :: proc(s: ^Session, y: int, path: string) -> []string {
 	cwd := commands_cwd_for_row(s, y)
 	if cwd == "" do return nil
 	resolve :: proc(cwd, path: string) -> string {
-		return base.posix_resolve(strings.concatenate({cwd, "/", path}, context.temp_allocator), allocator = context.temp_allocator)
+		return base.path_resolve(strings.concatenate({cwd, "/", path}, context.temp_allocator), allocator = context.temp_allocator)
 	}
 	if !strings.contains(path, "/") {
 		append(&out, resolve(cwd, path))
@@ -852,12 +852,12 @@ resolve_path :: proc(s: ^Session, link: string) -> (path: string, kind: Path_Kin
 	path = remove_link_query_string(remove_link_suffix(link))
 	if path == "" do return "", .Missing
 	if path[0] == '~' {
-		path = base.posix_join(pty.home_directory(context.temp_allocator), path[1:], allocator = context.temp_allocator)
-	} else if path[0] != '/' {
+		path = base.path_join(pty.home_directory(context.temp_allocator), path[1:], allocator = context.temp_allocator)
+	} else if !base.path_is_absolute(path) {
 		if s.initial_cwd == "" do return "", .Missing
-		path = base.posix_join(s.initial_cwd, path, allocator = context.temp_allocator)
+		path = base.path_join(s.initial_cwd, path, allocator = context.temp_allocator)
 	}
-	path = base.posix_normalize(path, context.temp_allocator)
+	path = base.path_normalize(path, context.temp_allocator)
 	return path, path_kind(s, path)
 }
 
@@ -895,7 +895,7 @@ link_resolve_search :: proc(s: ^Session, link: ^Link, folder_names: []string, al
 	text := link.text
 	if strings.has_prefix(text, "file:///") do text = text[8:]
 	else if strings.has_prefix(text, "file://") do text = text[7:]
-	text = base.posix_normalize(text, context.temp_allocator)
+	text = base.path_normalize(text, context.temp_allocator)
 	for {
 		dots := 0
 		for dots < len(text) && text[dots] == '.' do dots += 1
@@ -944,9 +944,9 @@ link_resolve_search :: proc(s: ^Session, link: ^Link, folder_names: []string, al
 	for attempt in attempts {
 		path := without_position(attempt)
 		if path == "" do continue
-		if !base.posix_is_absolute(path) {
+		if !base.path_is_absolute(path) {
 			if s.initial_cwd == "" do continue
-			path = base.posix_join(s.initial_cwd, path, allocator = context.temp_allocator)
+			path = base.path_join(s.initial_cwd, path, allocator = context.temp_allocator)
 		}
 		kind := path_kind(s, path) // of all attempts, so that one job looks them all up
 		if exact_kind == .Missing do exact, exact_path, exact_kind = attempt, path, kind

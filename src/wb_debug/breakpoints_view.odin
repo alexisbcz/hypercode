@@ -41,6 +41,7 @@ breakpoints_view_create :: proc(_: rawptr, w: ^wb.Workbench, view: ^wb.View) -> 
 	v.host = wb.sh_element(w.doc, "debug-pane")
 	dom.append_child(view.body, v.host)
 	v.tree = debug_tree_create(w, v.host, {
+		label = "Breakpoints",
 		data = v, fill = fill, tooltip = tooltip, actions = actions, on_action = on_action, on_activate = on_activate, on_menu = on_menu,
 		css = `.debug-check { flex: none; width: 14px; height: 14px; margin-right: 6px; box-sizing: border-box; display: flex; align-items: center; justify-content: center; border-radius: 3px; border: 1px solid var(--vscode-checkbox-border); background-color: var(--vscode-checkbox-background); color: var(--vscode-checkbox-foreground); font: 12px codicon; }
 .debug-check.checked::before { content: "\eab2"; }`,
@@ -185,7 +186,7 @@ fill :: proc(data: rawptr, node: int, content: ^dom.Element) {
 		dom.toggle_class(check, "checked", on > 0)
 		dom.set_attribute(check, "aria-checked", "true" if on == count else "mixed" if on > 0 else "false")
 		text(row, "debug-row-name", base_name(uri))
-		text(row, "debug-row-detail", base.posix_dirname(relative_label(d.w, uri)))
+		text(row, "debug-row-detail", base.path_dirname(relative_label(d.w, uri)))
 		return
 	}
 	dom.toggle_class(check, "checked", b.enabled)
@@ -215,7 +216,7 @@ fill :: proc(data: rawptr, node: int, content: ^dom.Element) {
 			text(row, "debug-row-name", detail if detail != "" else source_line(d, b))
 		} else {
 			text(row, "debug-row-name", base_name(b.uri))
-			directory := base.posix_dirname(relative_label(d.w, b.uri))
+			directory := base.path_dirname(relative_label(d.w, b.uri))
 			text(row, "debug-row-detail", detail if detail != "" else "" if directory == "." else directory)
 		}
 		place := fmt.tprintf("%d:%d", line, column) if column > 0 && b.column > 0 else fmt.tprint(line)

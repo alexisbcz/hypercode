@@ -12,15 +12,22 @@
 // - A terminal and everything made from it may only be used by one thread at a time.
 package ghostty
 
+// Built by scripts/build_ghostty.sh, for other systems than this Mac with TARGET. Each archive bundles its SIMD code and compiler runtime
+// and needs nothing but the C library.
 when ODIN_OS == .Windows {
 	@(export)
 	foreign import lib {
-		"../../build/ghostty/lib/ghostty-vt-static.lib",
+		"../../build/ghostty-windows_amd64/lib/ghostty-vt.lib",
 		"system:ntdll.lib",
 		"system:kernel32.lib",
 	}
+} else when ODIN_OS == .Linux && ODIN_ARCH == .arm64 {
+	@(export)
+	foreign import lib "../../build/ghostty-linux_arm64/lib/libghostty-vt.a"
+} else when ODIN_OS == .Linux {
+	@(export)
+	foreign import lib "../../build/ghostty-linux_amd64/lib/libghostty-vt.a"
 } else {
-	// The archive bundles its SIMD code and compiler runtime and needs nothing but the C library.
 	@(export)
 	foreign import lib "../../build/ghostty/lib/libghostty-vt.a"
 }

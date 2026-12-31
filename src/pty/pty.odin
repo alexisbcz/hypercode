@@ -8,6 +8,7 @@
 package pty
 
 import "base:runtime"
+@(require) import "core:strings"
 import "core:sync"
 
 HIGH_WATER :: 1 << 20
@@ -271,10 +272,13 @@ build_environment :: proc(list: []string, options: Options, cwd: string, allocat
 	vars := make([dynamic]string, 0, len(list) + len(options.env) + 8, allocator)
 	for entry in list do append(&vars, entry)
 
+	same_name :: proc(a, b: string) -> bool {
+		return strings.equal_fold(a, b) when ODIN_OS == .Windows else a == b
+	}
 	set :: proc(vars: ^[dynamic]string, name: string, value: Maybe(string), allocator: runtime.Allocator) {
 		for i := 0; i < len(vars); {
 			entry := vars[i]
-			if len(entry) > len(name) && entry[len(name)] == '=' && entry[:len(name)] == name do unordered_remove(vars, i)
+			if len(entry) > len(name) && entry[len(name)] == '=' && same_name(entry[:len(name)], name) do unordered_remove(vars, i)
 			else do i += 1
 		}
 		text, has_value := value.?
@@ -287,7 +291,7 @@ build_environment :: proc(list: []string, options: Options, cwd: string, allocat
 	}
 	has :: proc(vars: []string, name: string) -> bool {
 		for entry in vars {
-			if len(entry) > len(name) + 1 && entry[len(name)] == '=' && entry[:len(name)] == name do return true
+			if len(entry) > len(name) + 1 && entry[len(name)] == '=' && same_name(entry[:len(name)], name) do return true
 		}
 		return false
 	}
@@ -304,7 +308,7 @@ build_environment :: proc(list: []string, options: Options, cwd: string, allocat
 	set(&vars, "COLORTERM", "truecolor", allocator)
 	set(&vars, "TERM_PROGRAM", optional(options.program), allocator)
 	set(&vars, "TERM_PROGRAM_VERSION", optional(options.version), allocator)
-	set(&vars, "PWD", cwd, allocator)
+	when ODIN_OS != .Windows do set(&vars, "PWD", cwd, allocator)
 	if !has(vars[:], "LANG") && !has(vars[:], "LC_ALL") && !has(vars[:], "LC_CTYPE") {
 		set(&vars, "LANG", options.locale if options.locale != "" else "en_US.UTF-8", allocator)
 	}

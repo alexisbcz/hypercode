@@ -203,12 +203,17 @@ container_render :: proc(c: ^View_Container) {
 		can_drag = proc(data: rawptr, pane: ^Pane) -> bool {return !(^View)(pane.options.data).descriptor.cannot_move},
 		on_start = proc(data: rawptr, pane: ^Pane, _: ^dom.Data_Transfer) {drag_set_view((^View_Container)(data).w, (^View)(pane.options.data))},
 		on_end   = proc(data: rawptr, _: ^Pane) {drag_clear()},
-		can_drop = proc(data: rawptr, _: ^Pane) -> bool {return drag_view((^View_Container)(data).w) != nil},
+		can_drop = proc(data: rawptr, _: ^Pane) -> bool {
+			c := (^View_Container)(data)
+			if view := drag_view(c.w); view != nil do return view.container == c || !view.descriptor.cannot_move
+			return views_can_merge(drag_container(c.w), c)
+		},
 		on_drop  = proc(data: rawptr, over: ^Pane) {
 			c := (^View_Container)(data)
-			view := drag_view(c.w)
+			view, from := drag_view(c.w), drag_container(c.w)
 			drag_clear()
 			if view != nil do views_move_view(c.w, view, c, (^View)(over.options.data))
+			else if views_can_merge(from, c) do views_merge_container(c.w, from, c, (^View)(over.options.data))
 		},
 	})
 	base.store_add(&c.store, base.subscribe(&c.pane_view.on_did_drop, c, proc(data: rawptr, e: Pane_Drop_Event) {

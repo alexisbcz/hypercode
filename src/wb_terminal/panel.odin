@@ -59,6 +59,7 @@ Panel :: struct {
 	rows:          [dynamic]Tab_Row,
 	selected:      [dynamic]int,
 	focus_id:      int, // the row of the keyboard
+	active_id:     int, // the terminal that was active at the last update
 	mouse:         bool,
 	list_focused:  bool,
 	signature:     string, // what the rows show, owned
@@ -124,6 +125,7 @@ panel_create :: proc(data: rawptr, w: ^wb.Workbench, view: ^wb.View) -> wb.View_
 		wb.sh_listen(&p.store, el, type, p, call, capture)
 	}
 	listen(p, p.list, .Mouse_Down, on_mouse_down)
+	listen(p, p.list, .Click, on_click)
 	listen(p, p.list, .Key_Down, on_key_down)
 	listen(p, p.tabs, .Contextmenu, on_context_menu)
 	listen(p, p.tabs, .Dblclick, proc(data: rawptr, e: ^dom.Event) {
@@ -361,7 +363,16 @@ panel_refresh :: proc(p: ^Panel) {
 	for index := len(p.selected) - 1; index >= 0; index -= 1 {
 		if i := instance_from_id(t, p.selected[index]); i == nil || i.group == nil do ordered_remove(&p.selected, index)
 	}
-	if len(p.selected) == 0 && t.active_group != nil && t.active_group.active != nil do append(&p.selected, t.active_group.active.id)
+	// The selection follows the active terminal, but one of several rows keeps the others
+	if t.active_group != nil && t.active_group.active != nil {
+		id := t.active_group.active.id
+		if len(p.selected) == 0 || id != p.active_id && !slice.contains(p.selected[:], id) {
+			clear(&p.selected)
+			append(&p.selected, id)
+			p.focus_id = id
+		}
+		p.active_id = id
+	}
 	if instance_from_id(t, p.focus_id) == nil do p.focus_id = p.selected[0] if len(p.selected) > 0 else 0
 
 	if p.rename.id == 0 {
@@ -583,9 +594,17 @@ on_mouse_down :: proc(data: rawptr, e: ^dom.Event) {
 	if i == nil do return
 	if e.button == 1 { // the middle button closes a tab
 		kill_terminals(p.t, {i})
-		return
 	}
-	if e.button != 0 do return
+}
+
+// Not when the button goes down: a tab that is dragged must not become the terminal that it is dropped on.
+@(private = "file")
+on_click :: proc(data: rawptr, e: ^dom.Event) {
+	p := (^Panel)(data)
+	row := row_at(p, e.target)
+	if row == nil || e.button != 0 || p.rename.id != 0 && row.id == p.rename.id do return
+	i := instance_from_id(p.t, row.id)
+	if i == nil do return
 	for n := e.target; n != nil && n != row.element; n = n.parent {
 		switch dom.dataset_get(n, "action") {
 		case "split":
@@ -610,8 +629,7 @@ on_mouse_down :: proc(data: rawptr, e: ^dom.Event) {
 		tab_keys(p)
 		return
 	}
-	// A press on one of several selected tabs may start to drag them all
-	if !slice.contains(p.selected[:], row.id) || len(p.selected) == 1 do select_only(p, row.id)
+	select_only(p, row.id)
 	single := wb.sh_string(p.t.w, PREFIX + "tabs.focusMode", "doubleClick") == "singleClick"
 	set_active(i)
 	group_activate(i.group)
@@ -733,11 +751,12 @@ on_drag_start :: proc(data: rawptr, e: ^dom.Event) {
 	p := (^Panel)(data)
 	row := row_at(p, e.target)
 	if row == nil || e.transfer == nil || p.rename.id != 0 do return
-	if !slice.contains(p.selected[:], row.id) do select_only(p, row.id)
+	i := instance_from_id(p.t, row.id)
+	if i == nil do return
 	b := strings.builder_make(context.temp_allocator)
 	fmt.sbprintf(&b, "%d", p.t.w.id)
-	list := tabs_selection(p.t)
-	for i in list do fmt.sbprintf(&b, ",%d", i.id)
+	list := tabs_selection(p.t) if slice.contains(p.selected[:], row.id) else []^Instance{i}
+	for item in list do fmt.sbprintf(&b, ",%d", item.id)
 	dom.transfer_set_data(e.transfer, DRAG_FORMAT, strings.to_string(b))
 	dom.transfer_set_drag_label(e.transfer, text16(list[0].title if len(list) == 1 else fmt.tprintf("%d", len(list))))
 }

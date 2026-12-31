@@ -374,6 +374,7 @@ references_tree_set_model :: proc(t: ^References_Tree, model: ^References_Model)
 			drag_and_drop = drag_and_drop_1,
 		},
 		render = {
+			aria_label = "References",
 			item_height = 23,
 			single_selection = true,
 			rows = {

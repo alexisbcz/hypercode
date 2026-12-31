@@ -40,8 +40,8 @@ source_uri :: proc(raw: dap.Source, session_id: string) -> base.Uri {
 		return base.Uri{scheme = SCHEME, path = strings.concatenate({"/" if strings.has_prefix(path, "/") else "", p}, context.temp_allocator), query = query}
 	}
 	if reference > 0 do return virtual(path, fmt.tprintf("session=%s&ref=%d", session_id, reference))
-	if strings.has_prefix(path, "/") {
-		if uri, ok := base.uri_file(base.posix_normalize(path, a), a); ok do return uri
+	if base.path_is_absolute(path) {
+		if uri, ok := base.uri_file(base.path_normalize(path, a), a); ok do return uri
 	} else if looks_like_uri(path) {
 		// Only documents that this window can show. A command: or untitled: address from an adapter stays a text
 		if uri, ok := base.uri_parse(path, allocator = a); ok && (uri.scheme == "file" || uri.scheme == SCHEME) do return uri

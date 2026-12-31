@@ -363,7 +363,7 @@ same_path :: proc(a, b: string) -> bool {
 excluded_by_parent :: proc(parent: ^Watch_Request, path: string) -> bool {
 	for exclude in parent.excludes {
 		if os.is_absolute_path(exclude) || strings.index_any(exclude, "!*?{}()[]") >= 0 do continue
-		if base.extpath_is_equal_or_parent(path, base.posix_resolve(parent.path, exclude, allocator = context.temp_allocator), !base.IS_LINUX) do return true
+		if base.extpath_is_equal_or_parent(path, base.path_resolve(parent.path, exclude, allocator = context.temp_allocator), !base.IS_LINUX) do return true
 	}
 	return false
 }

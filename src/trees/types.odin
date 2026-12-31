@@ -360,6 +360,7 @@ Row_Hooks :: struct {
 }
 
 Render_Options :: struct {
+	aria_label:                    string, // of the tree; not copied
 	rows:                          Row_Hooks,
 	initial_visible_row_count:     Maybe(f64), // rows of the first frame, before the viewport can be measured
 	item_height:                   Maybe(f64), // default: from the density

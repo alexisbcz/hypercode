@@ -315,7 +315,7 @@ open_launch_file :: proc(d: ^Debug, l: ^Launch, name := "", type := "", preserve
 			})
 			return
 		}
-		os.make_directory(base.posix_dirname(path))
+		os.make_directory(base.path_dirname(path))
 		if err := os.write_entire_file(path, transmute([]u8)initial_text(definition.initial)); err != nil {
 			wb.sh_report(d.w, base.error_create(fmt.tprintf("Unable to create 'launch.json' file inside the '.vscode' folder (%v).", err)))
 			return

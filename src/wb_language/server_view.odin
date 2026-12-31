@@ -132,7 +132,7 @@ view_create :: proc(_: rawptr, w: ^wb.Workbench, view: ^wb.View) -> wb.View_Cont
 			if r != nil && r.kind == .Missing && event.kind != .Middle_Click do run_action(cast(^Server_View)data, r, "page")
 		},
 	}
-	v.tree = key_tree_create(w, v.list, {data = v, hooks = hooks, on_select = proc(data: rawptr, node: int) {
+	v.tree = key_tree_create(w, v.list, {data = v, label = "Language Servers", hooks = hooks, on_select = proc(data: rawptr, node: int) {
 		v := cast(^Server_View)data
 		if node >= 0 && v.rows[v.tree.nodes[node].item].kind != .Missing do show_log(v, v.rows[v.tree.nodes[node].item].key)
 	}})

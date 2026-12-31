@@ -5,6 +5,7 @@ package wb_scm
 import "base:runtime"
 import "core:strconv"
 import "core:strings"
+import "hc:base"
 
 Group :: enum u8 {
 	Merge,
@@ -309,7 +310,7 @@ parse_worktrees :: proc(text: string, separator: u8, allocator: runtime.Allocato
 	for line in next_field(&rest, separator) {
 		key, _, value := strings.partition(line, " ")
 		if key == "worktree" {
-			append(&list, Worktree{path = value})
+			append(&list, Worktree{path = base.path_normalize(value, allocator) if base.IS_WINDOWS else value})
 			continue
 		}
 		if len(list) == 0 do continue

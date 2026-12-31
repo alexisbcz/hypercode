@@ -1,5 +1,6 @@
+#+build darwin, linux
 // Written for Hypercode; behaviour follows the network adapters in vscode/src/vs/workbench/contrib/debug/node/debugAdapter.ts (MIT)
-// macOS side of socket.odin: BSD sockets and poll.
+// macOS and Linux side of socket.odin: BSD sockets and poll.
 package dap
 
 import "base:runtime"
@@ -10,9 +11,10 @@ import "core:sync"
 import "core:sys/posix"
 import "core:thread"
 import "core:time"
+import "hc:base"
 
 @(private = "file")
-F_SETNOSIGPIPE :: 73 // writing to a dead server must give an error instead of a signal that ends the editor
+F_SETNOSIGPIPE :: 73 // macOS: writing to a dead server must give an error instead of a signal that ends the editor
 @(private = "file")
 RETRY_DELAY :: 50 * time.Millisecond
 
@@ -87,6 +89,7 @@ wait :: proc(s: ^Socket, events: posix.Poll_Event, timeout: time.Duration) -> (g
 socket_thread :: proc(data: rawptr) {
 	s := cast(^Socket)data
 	defer socket_release(s)
+	when ODIN_OS == .Linux do base.thread_block_broken_pipe_signal() // what F_SETNOSIGPIPE does on macOS
 	connected := connect(s)
 	if connected {
 		s.options.on_connected(s.options.data)
@@ -140,7 +143,7 @@ connect_unix :: proc(s: ^Socket, deadline: time.Tick) -> bool {
 	address: posix.sockaddr_un
 	if len(s.host_or_path) >= len(address.sun_path) do return false
 	address.sun_family = .UNIX
-	address.sun_len = u8(size_of(address))
+	when ODIN_OS == .Darwin do address.sun_len = u8(size_of(address))
 	for i in 0 ..< len(s.host_or_path) do address.sun_path[i] = c.char(s.host_or_path[i])
 	fd := posix.socket(.UNIX, .STREAM)
 	if fd < 0 do return false
@@ -153,7 +156,7 @@ connect_unix :: proc(s: ^Socket, deadline: time.Tick) -> bool {
 @(private = "file")
 finish_connect :: proc(s: ^Socket, address: ^posix.sockaddr, length: posix.socklen_t, deadline: time.Tick) -> bool {
 	set_flags(s.fd)
-	posix.fcntl(s.fd, posix.FCNTL_Cmd(F_SETNOSIGPIPE), c.int(1))
+	when ODIN_OS == .Darwin do posix.fcntl(s.fd, posix.FCNTL_Cmd(F_SETNOSIGPIPE), c.int(1))
 	if posix.connect(s.fd, address, length) == .OK do return true
 	if posix.errno() != .EINPROGRESS && posix.errno() != .EINTR do return false
 	for {

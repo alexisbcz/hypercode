@@ -157,7 +157,7 @@ show_item_menu :: proc(w: ^wb.Workbench, anchor: base_ui.Context_Menu_Anchor, i:
 				platform.command_service_run(w.services.commands, "workbench.action.openSettings", base.Js_Value(joined("@ext:", id)))
 			}, !e.enabled})
 		}
-		append(&entries, Menu_Entry{"Reveal in Finder", proc(w: ^wb.Workbench, id: string) {
+		append(&entries, Menu_Entry{platform.REVEAL_LABEL, proc(w: ^wb.Workbench, id: string) {
 			if e := installed_find(id); e != nil do platform.command_service_run(w.services.commands, "revealFileInOS", base.uri_file(e.folder, context.temp_allocator))
 		}, false})
 	} else do append(&entries, Menu_Entry{"Install", proc(w: ^wb.Workbench, id: string) {install(w, {id})}, busy})
@@ -210,7 +210,7 @@ icon_show :: proc(box: ^dom.Element, source: string) {
 	}
 	img := wb.sh_append(box, "", "img")
 	dom.set_attribute(img, "alt", "")
-	dom.set_attribute(img, "src", joined("file://", path))
+	dom.set_attribute(img, "src", base.file_url(path, context.temp_allocator))
 }
 
 // Downloads, rating and the sign of a verified publisher. Empty parts are left out.

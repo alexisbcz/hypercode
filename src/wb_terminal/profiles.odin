@@ -54,15 +54,21 @@ is_program :: proc(path: string) -> bool {
 // Looks up a program in the PATH of the terminals and in the usual places.
 @(private = "file")
 find_program :: proc(t: ^Terminals, name: string, allocator := context.temp_allocator) -> string {
+	when ODIN_OS == .Windows {
+		search_path, _ := env_lookup(t.environment, "PATH")
+		if strings.contains_any(name, "/\\") do return strings.clone(base.win_editor_path(name), allocator) if base.win_is_program(name) else ""
+		if found := system_program(name, search_path, allocator); found != "" do return found
+		return base.win_find_program(name, search_path, allocator)
+	}
 	if strings.contains(name, "/") do return strings.clone(name, allocator) if is_program(name) else ""
 	path, _ := env_lookup(t.environment, "PATH")
 	for dir in strings.split_iterator(&path, ":") {
 		if dir == "" do continue
-		candidate := base.posix_join(dir, name, allocator = context.temp_allocator)
+		candidate := base.path_join(dir, name, allocator = context.temp_allocator)
 		if is_program(candidate) do return strings.clone(candidate, allocator)
 	}
 	for dir in PROGRAM_FOLDERS {
-		candidate := base.posix_join(dir, name, allocator = context.temp_allocator)
+		candidate := base.path_join(dir, name, allocator = context.temp_allocator)
 		if is_program(candidate) do return strings.clone(candidate, allocator)
 	}
 	return ""
@@ -96,6 +102,10 @@ profile_from_object :: proc(t: ^Terminals, name: string, o: ^base.Js_Object, all
 			p.path = find_program(t, variables_resolve_sync(t.w, nil, text), allocator)
 			if p.path != "" do break
 		}
+	}
+	when ODIN_OS == .Windows do switch js_text(o, "source") { // instead of a path
+	case "PowerShell": p.path = system_program("pwsh", "", allocator)
+	case "Git Bash": p.path = system_program("git-bash", env_lookup(t.environment, "PATH") or_else "", allocator)
 	}
 	if p.path == "" do return
 	args := make([dynamic]string, allocator)
@@ -132,11 +142,11 @@ profiles_list :: proc(t: ^Terminals, allocator := context.temp_allocator) -> []P
 		for line in strings.split_lines_iterator(&rest) {
 			path := strings.trim_space(line)
 			if path == "" || path[0] == '#' || !is_program(path) do continue
-			name := base.posix_basename(path)
+			name := base.path_basename(path)
 			known := false
 			for p in out do if p.path == path || p.name == name do known = true
 			if known do continue
-			append(&out, Profile{name = strings.clone(name, allocator), path = strings.clone(path, allocator), login = true, is_detected = true})
+			append(&out, Profile{name = strings.clone(name, allocator), path = strings.clone(path, allocator), login = base.IS_MACINTOSH, is_detected = true})
 		}
 	}
 	return out[:]
@@ -149,7 +159,7 @@ default_launch :: proc(t: ^Terminals, allocator := context.temp_allocator) -> La
 		for p in profiles_list(t, allocator) do if p.is_default do return profile_launch(p)
 		platform.notification_service_warn(t.w.services.notification, "The default terminal profile does not exist. The login shell starts instead.")
 	}
-	return {login = true}
+	return {login = base.IS_MACINTOSH} // on Linux the desktop session has read the profile already
 }
 
 // For tasks and the debugger: the automation profile, else the default one.
@@ -238,8 +248,8 @@ initial_directory :: proc(t: ^Terminals, folder: ^platform.Workspace_Folder, all
 	if configured != "" {
 		path := strings.trim_space(variables_resolve_sync(t.w, folder, configured))
 		if path == "~" do path = home
-		else if strings.has_prefix(path, "~/") do path = base.posix_join(home, path[2:], allocator = context.temp_allocator)
-		else if path != "" && !base.posix_is_absolute(path) do path = base.posix_join(root, path, allocator = context.temp_allocator)
+		else if strings.has_prefix(path, "~/") do path = base.path_join(home, path[2:], allocator = context.temp_allocator)
+		else if path != "" && !base.path_is_absolute(path) do path = base.path_join(root, path, allocator = context.temp_allocator)
 		if path != "" do return strings.clone(path, allocator)
 	}
 	return strings.clone(root, allocator)

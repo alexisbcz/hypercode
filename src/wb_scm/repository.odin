@@ -88,7 +88,7 @@ repository_create :: proc(s: ^Scm, root, git_dir, common_dir: string, kind: Repo
 	r.refs = 1
 	r.scm = s
 	r.root, r.git_dir, r.common_dir, r.parent = wb.sh_clone(root), wb.sh_clone(git_dir), wb.sh_clone(common_dir), wb.sh_clone(parent)
-	r.name = wb.sh_clone(base.posix_basename(root))
+	r.name = wb.sh_clone(base.path_basename(root))
 	r.kind = kind
 	// Worktrees have an index of their own but share the branches: one lane for all is the simple and safe choice
 	r.lanes = lanes_retain(common_dir)
@@ -347,8 +347,8 @@ refresh_run :: proc(f: ^Flow) {
 	for key, value in next_config_entry(&rest) {
 		if key == "commit.template" {
 			path := value
-			if strings.has_prefix(path, "~/") do for v in f.client.environment do if strings.has_prefix(v, "HOME=") do path = strings.concatenate({v[5:], path[1:]})
-			if !strings.has_prefix(path, "/") do path = fmt.tprintf("%s/%s", f.root, path)
+			path = expand_home(f.client.environment, path)
+			if !base.path_is_absolute(path) do path = fmt.tprintf("%s/%s", f.root, path)
 			if bytes, err := os.read_entire_file(path, a); err == nil && len(bytes) < 1 << 16 do s.template = string(bytes)
 			continue
 		}

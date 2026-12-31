@@ -1,11 +1,15 @@
 # Gaps in `gfx`
 
-Nothing in this package has been run yet: it type-checks and links, its shader source passes the Metal compiler's syntax check.
+The macOS side runs. Input methods were tried with the calls that macOS makes, not with real input sources; drags to and from other apps only as `Drag_Event`.
 
-- **Windows and Linux**: not written. `src/gfx/host.odin` lists what a backend must provide.
-- **Accessibility (VoiceOver)**: the view exposes no accessibility tree. It needs semantic data from `dom`; api.odin has no channel for it.
+- **Linux**: see gfx_linux.md. **Windows**: see gfx_windows.md.
+- **Accessibility**: macOS only; `accessibility_other.odin` has the empty procedures for Linux (AT-SPI) and Windows (UI Automation).
+  The macOS side was read, driven and observed from another process through the Accessibility API. VoiceOver itself was never turned on, so what it
+  says, in which order, and whether the item of a suggestion list is said twice (it is the shared focus element and also announced) are untried.
+  Attributed strings carry no font, colour or spelling marks; there are no rotors and no custom actions.
 - **Input methods see only the composition**, not the document around the caret: api.odin has no way to ask for it. Reconversion of
-  committed text and dictation corrections that replace earlier text are therefore not supported (`replacementRange` is ignored).
+  committed text and dictation corrections that replace earlier text are therefore not supported (`replacementRange` counts inside the composition only).
+  macOS keeps the text of a composition that ends early (click, other focus); the backends for Linux and Windows should do the same.
 - **Keys handed back by an input method**: a key counts as handed back only if the input method sends a command (`doCommandBySelector:`)
   after committing text in the same key press. One that cancels the composition, or that inserts a control character instead of sending
   a command, still gives only a "Process" key.

@@ -7,3 +7,8 @@
 - `trees` may show its error tooltip while typing a name with "/" (creating `a/b.txt` works).
 - A permanently deleted folder cannot be undone; undoing a permanent delete does not restore permissions.
 - No "Open With…" and no "Compare New Untitled Text Files". An installed theme's icon disappears while a row is being renamed.
+
+## Windows
+
+- Type-checked only. "Trash" in texts means the recycle bin.
+- Files of a cloud drive that are not on the computer are listed, but the search does not download them.

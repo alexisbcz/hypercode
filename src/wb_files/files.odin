@@ -114,7 +114,7 @@ watch_folders :: proc(f: ^Files) {
 		if list, ok := more.(^base.Js_Array); ok && list != nil do for item in list.items {
 			path := strings.trim_space(item.(string) or_else "")
 			if path == "" do continue
-			uri := base.uri_file(path, temp()) if path[0] == '/' else base.resources_join_path(folder.uri, path, allocator = temp())
+			uri := base.uri_file(path, temp()) if base.path_is_absolute(path) else base.resources_join_path(folder.uri, path, allocator = temp())
 			if base.resources_is_equal_or_parent(uri, folder.uri) do continue
 			base.store_add(&f.watchers, platform.file_service_watch(files, uri, {recursive = true, excludes = excludes[:]}))
 		}

@@ -170,6 +170,7 @@ scan_package :: proc(s: ^Scan, path, name: string) {
 			if label == "" do label = id
 			if id == "" || file == "" do continue
 			full, _ := filepath.clean(joined(root, "/", file), a)
+			if base.IS_WINDOWS do full = base.path_normalize(full, a)
 			t := Installed_Theme{kind = kind, name = id, label = label, path = full, folder = name, from_extension = s.in_extension}
 			if s.in_extension && !strings.has_prefix(full, joined(root, "/")) do continue // an extension only has its own files
 			if kind == .Color {

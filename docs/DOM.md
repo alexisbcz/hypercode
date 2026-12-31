@@ -82,7 +82,7 @@ off := dom.add_listener(row, .Mouse_Down, self, proc(data: rawptr, e: ^dom.Event
 | `e.dataTransfer.setData/getData/types`, `files` | `transfer_set_data(e.transfer, f, s)`, `transfer_get_data`, `transfer_has`, `transfer_files` (paths) |
 | `effectAllowed`, `dropEffect`, `setDragImage(el)` | `e.transfer.effect_allowed = {.Move}`, `.drop_effect`, `transfer_set_drag_label(t, text)` |
 | canvas 2D | `canvas_set_size`, `canvas_pixels` + `canvas_commit`, `canvas_fill_rect`, `canvas_put_image`; or `canvas_set_painter` with `ctx_*` vector helpers |
-| `aria.alert(text)` | `announce(doc, text, assertive = true)`; `set_announcer` receives it |
+| `aria.alert(text)` | `announce(doc, text, assertive = true)`: VoiceOver says it |
 
 ## Rows
 Upstream concatenates HTML strings for speed. Build nodes instead; nothing is invalidated until they enter the document in one step.
@@ -162,5 +162,13 @@ drops scrolled-out rows. Create class strings once: equal class strings are inte
 - Theme variables: set them on one element with `style_set_property`, or replace one sheet with `sheet_set_text`.
 
 ## Accessibility
-Set `role` and `aria-*` attributes as upstream does (`set_aria_bool`, `set_aria_int`). `accessibility_tree(doc.root)` returns roles, names, states
-and bounds for a native bridge, which does not exist yet.
+Set `role` and `aria-*` attributes as upstream does (`set_aria_bool`, `set_aria_int`). Screen readers read them through
+`accessible_source(doc)` (`accessibility_tree.odin`), which answers questions about roles, names, states, frames, relations and text by node id and is
+connected to the window by `document_create_for_window`. Nothing is built before the first question; from then on `dom` collects changes and
+reports them about every 15 ms. `src/gfx/accessibility.odin` has the platform-neutral types, `accessibility_darwin.odin` the NSAccessibility
+side; another platform implements the seven procedures of `accessibility_other.odin`.
+
+- Names follow the accname rules. A role without a name (tree, list, dialog, toolbar) needs an `aria-label`.
+- Live regions (`role="alert"`, `role="status"`, `aria-live`) are announced when their content changes.
+- An element that draws its text elsewhere, like an editor or a terminal, gives it with `set_accessible_text(el, &text)` and reports with
+  `accessible_changed(el, .Value)` and `.Selection`. Take it away with nil before the element is destroyed.

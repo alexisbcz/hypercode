@@ -1,7 +1,7 @@
 # trees
 
-Upstream: `@pierre/trees`. Everything type-checks; nothing has been run, measured or compared with upstream yet. That includes the
-target of 500,000 files.
+Upstream: `@pierre/trees`. The explorer runs with it on macOS, with 50,000 files at most. The target of 500,000 files has
+not been measured, and nothing has been compared with upstream.
 
 Left out:
 - React, server rendering, hydration, custom elements, worker and wasm loading, and with them: adopting a preview that was rendered
@@ -23,8 +23,7 @@ Left out:
 
 Differences:
 - Rows are not `<button>` but `<div role="treeitem">`; Enter and Space are handled by the view.
-- Recycled rows do not follow the reading order in the DOM. `aria-posinset`, `aria-setsize` and `aria-level` are set, but a screen reader
-  that walks the DOM can read rows in another order.
+- Recycled rows do not follow the reading order in the DOM. The accessibility tree sorts them by their place on the screen.
 - Rows have no path attributes (`data-item-path`, `-parent-path`, ancestors, flattened segments). Use `file_tree_view_path_of(view, node)`
   and `file_tree_view_row_element(view, path)`. CSS in `unsafe_css` cannot select a row by path.
 - The focused row has the constant id `<id>__focused-item` instead of an id made from its path.

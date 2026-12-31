@@ -1,6 +1,8 @@
 // Ported from vscode/src/vs/base/common/platform.ts (MIT)
 package base
 
+import "core:os"
+
 LANGUAGE_DEFAULT :: "en"
 
 IS_WINDOWS :: ODIN_OS == .Windows
@@ -27,3 +29,9 @@ language := LANGUAGE_DEFAULT
 
 // The locale of the operating system for dates and numbers, independent of the UI language.
 platform_locale := LANGUAGE_DEFAULT
+
+// The home folder of the user, "" when there is none. HOME, and USERPROFILE on Windows, where programs such as Git set HOME for themselves.
+home_folder :: proc(allocator := context.temp_allocator) -> string {
+	when IS_WINDOWS do return win_editor_path(win_environment("USERPROFILE"), allocator)
+	else do return os.get_env("HOME", allocator)
+}

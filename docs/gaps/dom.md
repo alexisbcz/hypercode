@@ -12,7 +12,8 @@ Nothing in this package has been run yet: it type-checks.
   and scroll to the caret.
 - **Drag image** is a text label, not a picture of the element: `gfx` cannot render an element to a bitmap.
 - **Incoming drags** expose text and file paths only (`gfx.Drag_Event` carries no HTML or private formats).
-- **Accessibility**: tree snapshot only; `gfx` has no channel to VoiceOver.
+- **Accessibility**: `aria-owns`, `aria-flowto`, `aria-errormessage`, `aria-details`, CSS `content` in names and column spans are not used. A list that
+  recycles its rows only has elements for the rows that exist; the others are known by number (`aria-setsize`).
 - **`z-index` on static flex and grid items** is ignored; it needs `position`.
 - **`@scope` and `@starting-style`** blocks are skipped. Use `animate` for entry transitions.
 - **Popover API, `<dialog>.showModal()`, fullscreen**: there is no top layer; `:popover-open`, `:fullscreen`, `:target`, `:visited` and

@@ -107,7 +107,7 @@ user_setting :: proc(d: ^Debug, key: string) -> base.Js_Value {
 @(private)
 user_setting_text :: proc(d: ^Debug, key: string) -> string {
 	text := strings.trim_space(user_setting(d, key).(string) or_else "")
-	if strings.has_prefix(text, "~/") do return strings.concatenate({os.get_env("HOME", context.temp_allocator), text[1:]}, context.temp_allocator)
+	if strings.has_prefix(text, "~/") do return strings.concatenate({base.home_folder(context.temp_allocator), text[1:]}, context.temp_allocator)
 	return text
 }
 
@@ -156,15 +156,19 @@ language_takes_breakpoints :: proc(d: ^Debug, language: string) -> bool {
 
 @(private)
 Adapter_Launch :: struct { // in the temp allocator
-	options: dap.Transport_Options,
-	problem: string, // not "" = it cannot start
+	options:  dap.Transport_Options,
+	terminal: []string, // the adapter runs in a terminal, where the program gets its input from, and is reached at the endpoint
+	cwd:      string, // of the terminal
+	external: bool, // Terminal.app instead of the panel
+	problem:  string, // not "" = it cannot start
 }
 
 @(private = "file")
 search_path :: proc(d: ^Debug) -> string {
 	path := dap.environment_get(d.environment, "PATH")
 	if path == "" do path = os.get_env("PATH", context.temp_allocator)
-	return strings.concatenate({path, ":/opt/homebrew/bin:/usr/local/bin:/usr/bin"}, context.temp_allocator)
+	when ODIN_OS == .Windows do return path
+	else do return strings.concatenate({path, ":/opt/homebrew/bin:/usr/local/bin:/usr/bin"}, context.temp_allocator)
 }
 
 @(private = "file")
@@ -183,6 +187,26 @@ first_file :: proc(paths: ..string) -> string {
 	return ""
 }
 
+// Delve cannot ask for a terminal. The program shares that of Delve, so Delve itself has to run in one.
+@(private = "file")
+delve_in_terminal :: proc(config: ^base.Js_Object) -> bool {
+	when ODIN_OS == .Windows do return false // Delve knows no pipes
+	else {
+		console := js_text(config, "console")
+		return hooks.run_in_terminal != nil && js_text(config, "request") != "attach" && (console == "integratedTerminal" || console == "externalTerminal")
+	}
+}
+
+// A free path in the user's folder for temporary files. "" when it is too long for a socket.
+@(private = "file")
+delve_socket :: proc() -> string {
+	folder, err := os.temp_directory(context.temp_allocator)
+	if err != nil do return ""
+	name := base.generate_uuid(context.temp_allocator)
+	path := strings.concatenate({strings.trim_right(folder, "/"), "/hypercode-dlv-", name[:8], ".sock"}, context.temp_allocator)
+	return path if len(path) < 100 else ""
+}
+
 // How to reach the adapter for a configuration. `folder` is the folder of the workspace, "" = none.
 @(private)
 adapter_launch :: proc(d: ^Debug, definition: Adapter_Definition, known: bool, config: ^base.Js_Object, folder: string) -> (out: Adapter_Launch) {
@@ -196,7 +220,7 @@ adapter_launch :: proc(d: ^Debug, definition: Adapter_Definition, known: bool, c
 		out.options.endpoint = dap.Tcp_Endpoint{port = int(server)}
 		return
 	case string:
-		if !strings.has_prefix(server, "/") {
+		if !base.path_is_absolute(server) {
 			out.problem = "'debugServer' must be the number of a port or the absolute path of a socket."
 			return
 		}
@@ -209,7 +233,7 @@ adapter_launch :: proc(d: ^Debug, definition: Adapter_Definition, known: bool, c
 	}
 	directory := js_text(config, "cwd")
 	if !is_directory(directory) do directory = folder
-	if !is_directory(directory) do directory = os.get_env("HOME", context.temp_allocator)
+	if !is_directory(directory) do directory = base.home_folder(context.temp_allocator)
 	p := dap.Process_Options{environment = d.environment, working_directory = directory}
 	arguments := make([dynamic]string, context.temp_allocator)
 	switch definition.kind {
@@ -219,14 +243,26 @@ adapter_launch :: proc(d: ^Debug, definition: Adapter_Definition, known: bool, c
 		if p.command == "" do p.command = lldb_dap_of_system()
 		if p.command == "" do p.command = find(d, "lldb-vscode")
 		if p.command == "" {
-			out.problem = "lldb-dap was not found. It comes with Xcode and its command line tools (xcode-select --install) and with LLVM. Its path can also be set in 'debug.adapters.lldb.path'."
+			when ODIN_OS == .Windows do out.problem = "lldb-dap was not found. It comes with LLVM (winget install LLVM.LLVM). Its path can also be set in 'debug.adapters.lldb.path'."
+			else do out.problem = "lldb-dap was not found. It comes with Xcode and its command line tools (xcode-select --install) and with LLVM. Its path can also be set in 'debug.adapters.lldb.path'."
 			return
 		}
 	case .Debugpy:
+		// A program that was started with debugpy serves the protocol itself
+		if js_text(config, "request") == "attach" && js_object(config, "listen") == nil {
+			server := js_object(config, "connect")
+			if server == nil do server = config
+			port, _ := base.js_object_get(server, "port").(f64)
+			if text := js_text(server, "port"); text != "" do port = f64(strconv.parse_int(text, 10) or_else 0)
+			if port >= 1 && port <= 65535 {
+				out.options.endpoint = dap.Tcp_Endpoint{host = js_text(server, "host"), port = int(port)}
+				return
+			}
+		}
 		p.command = user_setting_text(d, "debug.adapters.python.path")
 		if p.command == "" {
 			if ready := find(d, "debugpy-adapter"); ready != "" do p.command = ready
-			else do p.command = find(d, "python3")
+			else do p.command = find(d, "python" when ODIN_OS == .Windows else "python3") // "python3" may be a link to the Store
 			if p.command == "" do p.command = find(d, "python")
 		}
 		if p.command == "" {
@@ -234,30 +270,38 @@ adapter_launch :: proc(d: ^Debug, definition: Adapter_Definition, known: bool, c
 			return
 		}
 		if !strings.has_prefix(base_of(p.command), "debugpy") do append(&arguments, "-m", "debugpy.adapter")
-		p.working_directory = "/" // Python looks for modules in its directory first; the workspace must not lend it a debugpy
+		p.working_directory = base.win_system_folder() when ODIN_OS == .Windows else "/" // Python looks for modules in its directory first; the workspace must not lend it a debugpy
 	case .Delve:
 		p.command = user_setting_text(d, "debug.adapters.delve.path")
 		if p.command == "" do p.command = find(d, "dlv")
 		if p.command == "" {
 			home := dap.environment_get(d.environment, "GOPATH")
-			if home == "" do home = strings.concatenate({os.get_env("HOME", context.temp_allocator), "/go"}, context.temp_allocator)
-			for part in strings.split_iterator(&home, ":") do if p.command == "" {
-				p.command, _ = dap.find_executable(strings.concatenate({part, "/bin/dlv"}, context.temp_allocator), "", context.temp_allocator)
+			if home == "" do home = strings.concatenate({base.home_folder(context.temp_allocator), "/go"}, context.temp_allocator)
+			for part in strings.split_iterator(&home, ";" when ODIN_OS == .Windows else ":") do if p.command == "" {
+				p.command, _ = dap.find_executable(strings.concatenate({part, "/bin/dlv.exe" when ODIN_OS == .Windows else "/bin/dlv"}, context.temp_allocator), "", context.temp_allocator)
 			}
 		}
 		if p.command == "" {
 			out.problem = "Delve (dlv) was not found. Install it with 'go install github.com/go-delve/delve/cmd/dlv@latest', or set its path in 'debug.adapters.delve.path'."
 			return
 		}
-		append(&arguments, "dap", "--listen=127.0.0.1:0")
 		// Delve builds in its own directory, which has to be in the module
 		program := js_text(config, "program")
 		if is_directory(program) do p.working_directory = program
-		else if program != "" && is_directory(base.posix_dirname(program)) do p.working_directory = base.posix_dirname(program)
+		else if program != "" && is_directory(base.path_dirname(program)) do p.working_directory = base.path_dirname(program)
+		if delve_in_terminal(config) && os.is_absolute_path(p.command) do if socket := delve_socket(); socket != "" {
+			out.terminal = make([]string, 3, context.temp_allocator)
+			out.terminal[0], out.terminal[1], out.terminal[2] = p.command, "dap", strings.concatenate({"--listen=unix:", socket}, context.temp_allocator)
+			out.cwd, out.external = p.working_directory, js_text(config, "console") == "externalTerminal"
+			out.options.endpoint = dap.Unix_Endpoint{socket}
+			out.options.connect_time_ms = 60_000 // the shell of the terminal starts first
+			return
+		}
+		append(&arguments, "dap", "--listen=127.0.0.1:0")
 		p.keep_without_output = true
 		out.options.endpoint = dap.Tcp_Endpoint{}
 	case .Js:
-		home := os.get_env("HOME", context.temp_allocator)
+		home := base.home_folder(context.temp_allocator)
 		server := user_setting_text(d, "debug.adapters.javascript.server")
 		if server == "" {
 			server = first_file(
@@ -284,7 +328,7 @@ adapter_launch :: proc(d: ^Debug, definition: Adapter_Definition, known: bool, c
 	case .Custom:
 		o := definition.custom
 		command := js_text(o, "command")
-		if strings.has_prefix(command, "~/") do command = strings.concatenate({os.get_env("HOME", context.temp_allocator), command[1:]}, context.temp_allocator)
+		if strings.has_prefix(command, "~/") do command = strings.concatenate({base.home_folder(context.temp_allocator), command[1:]}, context.temp_allocator)
 		p.command = find(d, command)
 		if p.command == "" {
 			out.problem = fmt.tprintf("The program '%s' of the debug adapter '%s' was not found.", command, definition.type)
@@ -409,7 +453,12 @@ config_prepare :: proc(d: ^Debug, definition: Adapter_Definition, config: ^base.
 			base.js_object_set(config, "mode", "test" if strings.has_suffix(program, "_test.go") else "debug")
 		}
 		if !launch && mode == "" do base.js_object_set(config, "mode", "local")
+		if pid, ok := strconv.parse_int(js_text(config, "processId"), 10); ok do base.js_object_set(config, "processId", f64(pid)) // as the picker answers it
+		// Otherwise the program writes to the output of Delve, which nobody sees
+		if launch && !base.js_object_has(config, "outputMode") && !delve_in_terminal(config) do base.js_object_set(config, "outputMode", "remote")
 	case .Js:
+		// Without it the adapter leaves out the paths of source maps and shows whole paths
+		if folder != "" && !base.js_object_has(config, "__workspaceFolder") do base.js_object_set(config, "__workspaceFolder", base.js_string(folder, a))
 		// The names without "pwa-" belong to the interface, the adapter knows only the others
 		switch js_text(config, "type") {
 		case "node": base.js_object_set(config, "type", "pwa-node")
@@ -425,7 +474,8 @@ config_prepare :: proc(d: ^Debug, definition: Adapter_Definition, config: ^base.
 @(private = "file")
 python_of_folder :: proc(folder: string) -> string {
 	if folder == "" do return ""
-	return first_file(strings.concatenate({folder, "/.venv/bin/python"}, context.temp_allocator), strings.concatenate({folder, "/venv/bin/python"}, context.temp_allocator))
+	when ODIN_OS == .Windows do return first_file(strings.concatenate({folder, "/.venv/Scripts/python.exe"}, context.temp_allocator), strings.concatenate({folder, "/venv/Scripts/python.exe"}, context.temp_allocator))
+	else do return first_file(strings.concatenate({folder, "/.venv/bin/python"}, context.temp_allocator), strings.concatenate({folder, "/venv/bin/python"}, context.temp_allocator))
 }
 
 @(private)

@@ -306,7 +306,7 @@ integration_handle_pwd :: proc(s: ^Session) {
 		if !strings.has_prefix(value, "file://") && !strings.has_prefix(value, "kitty-shell-cwd://") do return
 		uri := base.uri_parse(value, allocator = context.temp_allocator) or_else {}
 		if uri.path == "" do return
-		value = uri.path
+		value = base.uri_fs_path(uri, context.temp_allocator) if base.IS_WINDOWS else uri.path
 	}
 	update_cwd(s, value, false)
 }
@@ -317,6 +317,7 @@ update_cwd :: proc(s: ^Session, value: string, trusted: bool) {
 	if len(cwd) >= 2 && (cwd[0] == '"' || cwd[0] == '\'') && (cwd[len(cwd) - 1] == '"' || cwd[len(cwd) - 1] == '\'') {
 		cwd = cwd[1:len(cwd) - 1]
 	}
+	if base.IS_WINDOWS && cwd != "" do cwd = base.path_normalize(cwd, context.temp_allocator)
 	d := &s.cwd
 	if is_trusted {
 		replace_string(&d.verified, cwd, s.allocator)

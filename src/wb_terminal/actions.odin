@@ -21,7 +21,7 @@ CATEGORY :: "Terminal"
 @(private)
 CMD :: base.KEY_MOD_CTRL_CMD
 @(private)
-CTRL :: base.KEY_MOD_WIN_CTRL
+CTRL :: base.KEY_MOD_WIN_CTRL when base.IS_MACINTOSH else base.KEY_MOD_CTRL_CMD
 @(private)
 SHIFT :: base.KEY_MOD_SHIFT
 @(private)
@@ -638,7 +638,14 @@ register_terminal_actions :: proc() {
 			platform.notification_service_warn(w.services.notification, "Only files on disk can be run in the terminal")
 			return nil
 		}
-		run_in_active(terminals_of(w), shell_quote(path))
+		when ODIN_OS == .Windows {
+			if t := terminals_of(w); t != nil {
+				if i := active_or_new(t); i != nil {
+					instance_send_text(i, file_command(shell_name(i), path), true)
+					instance_show(i, false)
+				}
+			}
+		} else do run_in_active(terminals_of(w), shell_quote(path))
 		return nil
 	}, {mnemonic = "Run &&Active File", menus = {menu(BAR, "2_run", 3), menu(VIEW, "8_run", 1, IN_VIEW)}})
 	sequence: Run : proc(_: rawptr, w: ^wb.Workbench, args: []any) -> ^base.Promise(base.Js_Value) {

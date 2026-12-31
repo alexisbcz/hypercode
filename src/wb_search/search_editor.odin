@@ -325,7 +325,7 @@ ask_and_save :: proc(s: ^Search_Editor) -> ^base.Promise(^wb.Editor_Input) {
 	t := context.temp_allocator
 	op := save_create(s)
 	result := base.promise_retain(op.promise)
-	folder := base.uri_file(os.get_env("HOME", t), t)
+	folder := base.uri_file(base.home_folder(t), t)
 	if len(s.w.workspace.folders) > 0 do folder = s.w.workspace.folders[0].uri
 	name := strings.builder_make(t)
 	for r in shortened_name(s.name if s.name != "" else "Search") {

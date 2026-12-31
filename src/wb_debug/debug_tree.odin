@@ -27,6 +27,7 @@ Tree_Node :: struct {
 @(private)
 Debug_Tree_Options :: struct {
 	data:      rawptr,
+	label:     string, // for screen readers, static
 	actions:   proc(data: rawptr, node: int) -> []trees.Row_Action, // optional, as the following
 	on_action: proc(data: rawptr, node: int, action: string),
 	on_activate: proc(data: rawptr, node: int, event: trees.Activation_Event),
@@ -78,6 +79,7 @@ debug_tree_create :: proc(w: ^wb.Workbench, parent: ^dom.Element, options: Debug
 		on_selection_change = {t, on_selection},
 		on_expanded_change = {t, on_expanded},
 	}
+	o.aria_label = options.label
 	o.item_height = options.row_height if options.row_height != 0 else 22
 	o.single_selection = true
 	o.expand_on_chevron_only = false
@@ -435,7 +437,12 @@ ROW_CSS :: `
 .expression .value.boolean { color: var(--vscode-debugTokenExpression-boolean); }
 .expression .value.number { color: var(--vscode-debugTokenExpression-number); }
 .expression .value.string { color: var(--vscode-debugTokenExpression-string); }
-.expression .value.changed { border-radius: 4px; padding: 0 2px; background-color: var(--vscode-debugView-valueChangedHighlight); }
+.expression .value.changed { border-radius: 4px; padding: 0 2px; background-color: color-mix(in srgb, var(--vscode-debugView-valueChangedHighlight) 30%, transparent); animation: debug-value-changed 1s forwards; }
+@keyframes debug-value-changed {
+	0% { background-color: transparent; }
+	5% { background-color: color-mix(in srgb, var(--vscode-debugView-valueChangedHighlight) 90%, transparent); }
+	100% { background-color: color-mix(in srgb, var(--vscode-debugView-valueChangedHighlight) 30%, transparent); }
+}
 .expression .name.virtual, .expression .name.internal { opacity: 0.5; }
 .debug-scope { font-weight: 600; font-size: 11px; overflow: hidden; text-overflow: ellipsis; }
 .debug-row { display: flex; align-items: center; overflow: hidden; width: 100%; }

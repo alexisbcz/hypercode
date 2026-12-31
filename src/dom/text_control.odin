@@ -92,7 +92,7 @@ steps_free :: proc(d: ^Document, s: ^[dynamic]Undo_Step) {
 	clear(s)
 }
 
-@(private = "file")
+@(private)
 is_text :: proc(c: ^Text_Control) -> bool {return c.kind == .Text || c.kind == .Password}
 
 @(private)
@@ -179,6 +179,7 @@ sync_text :: proc(n: ^Node) {
 	} else if c.kind == .Button || c.kind == .Checkbox || c.kind == .Radio || c.kind == .Hidden do units = nil
 	set_text(c.inner.first, string16(units))
 	empty := len(c.value) == 0
+	accessible_changed(n, .Value)
 	if (.Placeholder_Shown in n.state) != empty {
 		set_state(n, .Placeholder_Shown, empty)
 		mark_children_layout(n)
@@ -220,6 +221,7 @@ control_set_checked :: proc(el: ^Element, checked: bool) {
 	if checked && el.rare.control.kind == .Radio do radio_clear_group(el)
 	set_state(el, .Checked, checked)
 	mark_paint(el)
+	accessible_changed(el, .State)
 }
 
 @(private = "file")
@@ -670,7 +672,11 @@ control_mouse_down :: proc(n: ^Node, x, y: f64, clicks: int, shift: bool) {
 	c := n.rare.control
 	if !is_text(c) do return
 	layout_flush(n.doc)
-	if n.doc.composing && n.doc.host.cancel_composition != nil do n.doc.host.cancel_composition(n.doc.host.data)
+	if n.doc.composing && n.doc.host.cancel_composition != nil {
+		n.doc.host.cancel_composition(n.doc.host.data) // commits the text
+		if .Destroyed in n.flags do return
+		layout_flush(n.doc)
+	}
 	at := local_position(n, x, y)
 	if shift {
 		anchor := c.backward ? c.end : c.start
@@ -734,6 +740,7 @@ caret_restart :: proc(n: ^Node) {
 	c.timer = 0
 	c.caret_on = true
 	mark_paint(n)
+	accessible_changed(n, .Selection)
 	if n.doc.focus == n && n.doc.window_focused do c.timer = base.set_timeout(BLINK, n, caret_blink)
 }
 
@@ -803,7 +810,8 @@ ime_update :: proc(d: ^Document) {
 	if control {
 		if .Laid_Out not_in el.flags do return
 		c := el.rare.control
-		at := c.comp_len > 0 ? c.comp_start : c.backward ? c.start : c.end
+		// The window of an input method belongs to the part that is being converted.
+		at := c.comp_len > 0 ? (c.end > c.start ? c.start : c.comp_start) : c.backward ? c.start : c.end
 		b = caret_box(el, at)
 		b.x += c.inner.x - el.scroll_x
 		b.y += c.inner.y - el.scroll_y
@@ -814,6 +822,21 @@ ime_update :: proc(d: ^Document) {
 		b = get_range_bounding_rect({d.selection.focus, d.selection.focus})
 	} else do b = get_bounding_client_rect(el)
 	d.host.set_ime_rect(d.host.data, {f32(b.x), f32(b.y), f32(b.w), f32(b.h)})
+}
+
+// ---- for the accessibility tree ----
+
+@(private)
+control_line_range :: proc(n: ^Node, at: int) -> (int, int) {return line_range(n, at)}
+@(private)
+control_offset_at :: proc(n: ^Node, x, y: f64) -> int {return local_position(n, x, y)}
+// In viewport coordinates.
+@(private)
+control_caret_box :: proc(n: ^Node, at: int) -> Box {
+	b := caret_box(n, at)
+	b.x += n.rare.control.inner.x - n.scroll_x
+	b.y += n.rare.control.inner.y - n.scroll_y
+	return matrix_box(viewport_matrix(n), b)
 }
 
 // ---- layout and painting ----

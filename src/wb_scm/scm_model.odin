@@ -378,12 +378,12 @@ scm_scan :: proc(s: ^Scm) {
 	extra := make([dynamic]string, f.allocator)
 	for folder in s.w.workspace.folders do if folder.uri.scheme == "file" do append(&folders, strings.trim_right(base.uri_fs_path(folder.uri, f.allocator), "/"))
 	for path in setting_texts(s.w, "git.scanRepositories", context.temp_allocator) {
-		if strings.has_prefix(path, "/") {
+		if base.path_is_absolute(path) {
 			// Outside of the folder that the user trusts is out of reach
 			for folder in folders do if path_is_inside(path, folder) do append(&extra, flow_text(f, path))
 		} else {
 			for folder in folders {
-				joined := base.posix_join(folder, path, allocator = f.allocator)
+				joined := base.path_join(folder, path, allocator = f.allocator)
 				if path_is_inside(joined, folder) do append(&extra, joined)
 			}
 		}
@@ -441,7 +441,7 @@ scan_run :: proc(f: ^Flow) {
 			for _, value in next_config_entry(&rest) {
 				if count >= a.submodules do break
 				// The file belongs to the repository: a path must not lead out of it
-				path := base.posix_normalize(fmt.tprintf("%s/%s", r.root, value))
+				path := base.path_normalize(fmt.tprintf("%s/%s", r.root, value))
 				path = strings.trim_right(path, "/")
 				if path == r.root || !path_is_inside(path, r.root) || !os.exists(fmt.tprintf("%s/.git", path)) do continue
 				probe(f, a, path, .Submodule, r.root)
@@ -498,9 +498,10 @@ probe :: proc(f: ^Flow, a: ^Scan, folder: string, kind := Repository_Kind.Reposi
 	git_dir, _ := next_field(&rest, '\n')
 	common, _ := next_field(&rest, '\n')
 	absolute :: proc(folder, path: string) -> string {
-		joined := path if strings.has_prefix(path, "/") else fmt.tprintf("%s/%s", folder, path)
-		return strings.trim_right(base.posix_normalize(joined), "/")
+		joined := path if base.path_is_absolute(path) else fmt.tprintf("%s/%s", folder, path)
+		return strings.trim_right(base.path_normalize(joined), "/")
 	}
+	if base.IS_WINDOWS do top = base.path_normalize(top)
 	found := Found{root = top, git_dir = absolute(folder, git_dir), common_dir = absolute(folder, common), kind = kind, parent = parent}
 	// git resolves symbolic links. Keep the path that the user has opened
 	inside := strings.trim_right(prefix, "/")

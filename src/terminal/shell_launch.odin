@@ -103,8 +103,10 @@ shell_integration_injection :: proc(s: ^Session, options: Options) -> (injection
 		install_script(join(directory, "shellIntegration.ps1"), SCRIPT_PWSH) or_return
 		if login do append(&args, "-l")
 		append(&args, "-noexit", "-command")
-		if ODIN_OS == .Windows do append(&args, strings.concatenate({`try { . "`, directory, `\shellIntegration.ps1" } catch {}`}))
-		else do append(&args, strings.concatenate({`. "`, directory, `/shellIntegration.ps1"`}))
+		if ODIN_OS == .Windows {
+			quoted, _ := strings.replace_all(directory, "'", "''") // a user name may have a $, which means something in double quotes
+			append(&args, strings.concatenate({`try { . '`, quoted, `/shellIntegration.ps1' } catch {}`}))
+		} else do append(&args, strings.concatenate({`. "`, directory, `/shellIntegration.ps1"`}))
 	case .Zsh:
 		install_script(join(directory, ".zshrc"), SCRIPT_ZSH_RC) or_return
 		install_script(join(directory, ".zprofile"), SCRIPT_ZSH_PROFILE) or_return
@@ -127,8 +129,9 @@ script_directory :: proc(shell: Shell_Type) -> (path: string, failure: Injection
 	if err != nil do return "", .No_Temporary_Directory
 	real, real_err := os.get_absolute_path(temporary, context.temp_allocator) // resolves links
 	if real_err != nil do real = temporary
-	user := os.get_env("USER", context.temp_allocator)
-	if user == "" || strings.contains(user, "/") do user = "unknown"
+	if base.IS_WINDOWS do real = base.path_normalize(real, context.temp_allocator)
+	user := os.get_env("USERNAME" when ODIN_OS == .Windows else "USER", context.temp_allocator)
+	if user == "" || strings.contains_any(user, "/\\:" when ODIN_OS == .Windows else "/") do user = "unknown"
 	name: string
 	#partial switch shell {
 	case .Zsh:  name = "zsh"

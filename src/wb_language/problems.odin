@@ -181,7 +181,7 @@ register_problems :: proc() {
 		hidden = true, key_when = in_tree, keys = {primary = CMD | code(.Down_Arrow)}, menus = {{id = menu, group = "navigation", order = 1}},
 	})
 	command("problems.action.openToSide", "Open to the Side", "Problems", view_command(proc(v: ^Problems_View) {open_problem(v, target_of(v), {pinned = true, to_side = true})}), {
-		hidden = true, key_when = in_tree, keys = {primary = base.KEY_MOD_WIN_CTRL | code(.Enter)}, menus = {{id = menu, group = "navigation", order = 2}},
+		hidden = true, key_when = in_tree, keys = {primary = (base.KEY_MOD_WIN_CTRL when base.IS_MACINTOSH else base.KEY_MOD_CTRL_CMD) | code(.Enter)}, menus = {{id = menu, group = "navigation", order = 2}},
 	})
 	command("problems.action.showQuickFixes", "Show Quick Fixes...", "Problems", view_command(proc(v: ^Problems_View) {
 		node := target_of(v)
@@ -514,7 +514,7 @@ view_create :: proc(_: rawptr, w: ^wb.Workbench, view: ^wb.View) -> wb.View_Cont
 			open_problem(v, node, how)
 		},
 	}
-	v.tree = key_tree_create(w, v.body, {data = v, hooks = hooks, on_menu = proc(data: rawptr, node: int, anchor: base_ui.Context_Menu_Anchor) {
+	v.tree = key_tree_create(w, v.body, {data = v, label = "Problems View", hooks = hooks, on_menu = proc(data: rawptr, node: int, anchor: base_ui.Context_Menu_Anchor) {
 		v := cast(^Problems_View)data
 		v.target = node
 		KINDS := [Problem_Kind]string{.Resource = "resource", .Marker = "marker", .Related = "related"}

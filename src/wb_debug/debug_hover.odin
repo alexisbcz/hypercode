@@ -443,6 +443,7 @@ make_tree :: proc(e: ^Editor_Debug) {
 		return get_expression(h.items[h.tree.nodes[node].item])
 	}
 	e.hover.tree = debug_tree_create(e.d.w, e.hover.host, {
+		label = "Debug Hover",
 		data = e,
 		fill = proc(data: rawptr, node: int, content: ^dom.Element) {
 			if x := at(data, node); x != nil do expression_fill(content, x)

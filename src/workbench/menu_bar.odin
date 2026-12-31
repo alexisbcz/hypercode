@@ -28,6 +28,7 @@ Menu_Bar_Entry :: struct {
 
 @(private)
 menu_bar_create :: proc(app: ^Application) -> ^Menu_Bar {
+	when !base.IS_MACINTOSH do return nil // title_menus.odin
 	m := sh_new(Menu_Bar)
 	m.app = app
 	m.entries.allocator, m.own.items.allocator, m.of_window.items.allocator = sh_heap(), sh_heap(), sh_heap()

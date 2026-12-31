@@ -1,6 +1,6 @@
 # Gaps: editor_lsp
 
-Status: type-checked and link-checked only, never run.
+Status: tried on macOS with the servers that `docs/BUGS.md` names.
 
 ## Not supported
 
@@ -10,6 +10,7 @@ Status: type-checked and link-checked only, never run.
 - Semantic token deltas for servers that count positions in UTF-8 or UTF-32: they are asked for the full tokens.
 - Notebooks, call and type hierarchy, inline values: see `lsp.md`.
 - `ec.Code_Action_Context` has no markers. The diagnostics that a server gets with a code action request are the ones it reported for the range.
+- Commands that a server expects its VS Code extension to carry out: only `_css.applyCodeAction` is known, as an edit.
 
 ## Limits
 

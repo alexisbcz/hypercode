@@ -435,29 +435,51 @@ expression_can_edit :: proc(e: ^Expression) -> bool {
 	return false
 }
 
-// Changes a value in the program. Errors show as a notification; the views reload in any case.
+// Changes a value in the program. Errors show as a notification.
 @(private)
 expression_set :: proc(e: ^Expression, value: string) {
 	s := get_session(e.session)
 	if s == nil do return
-	finish :: proc(d: ^Debug, err: base.Error) {
-		if err != nil do wb.sh_report(d.w, err)
-		reload_values(d)
+	Setting :: struct {
+		d, e: Handle,
+	}
+	// The answer is the new value. The scopes are not asked for again: Node would still give the old one (vscode issue 15520).
+	finish :: proc(data: rawptr, body: ^$T, err: base.Error) {
+		setting := (^Setting)(data)^
+		free(data, heap())
+		d := get_debug(setting.d)
+		if d == nil do return
+		if err != nil {
+			wb.sh_report(d.w, err)
+			return
+		}
+		if e := get_expression(setting.e); e != nil {
+			if body.type != "" do set_text(&e.type, body.type)
+			set_text(&e.memory_reference, body.memory_reference)
+			e.reference, e.named, e.indexed = maybe_int(body.variables_reference), maybe_int(body.named_variables), maybe_int(body.indexed_variables)
+			e.value_location = maybe_int(body.value_location_reference)
+			expression_forget(e)
+			set_value(e, body.value)
+		}
+		d.epoch += 1 // for the watch expressions
+		changed(d, {.Variables, .Memory})
 	}
 	f := get_frame(e.frame)
 	if f == nil do f = focused_frame(e.d)
+	setting := wb.sh_new(Setting)
+	setting^ = {e.d.handle, e.handle}
 	parent := e.parent
 	if e.kind == .Variable && parent != nil && s.caps.supports_set_variable {
-		ask(s, dap.SET_VARIABLE, dap.Set_Variable_Arguments{variables_reference = parent.reference, name = e.name, value = value, format = value_format(s)}, to_data(e.d.handle), proc(data: rawptr, body: ^dap.Set_Variable_Response_Body, err: base.Error) {
-			if d := get_debug(to_handle(data)); d != nil do finish(d, err)
+		ask(s, dap.SET_VARIABLE, dap.Set_Variable_Arguments{variables_reference = parent.reference, name = e.name, value = value, format = value_format(s)}, setting, proc(data: rawptr, body: ^dap.Set_Variable_Response_Body, err: base.Error) {
+			finish(data, body, err)
 		})
 		return
 	}
 	target := e.name if e.kind == .Watch else e.evaluate_name
 	arguments := dap.Set_Expression_Arguments{expression = target, value = value, format = value_format(s)}
 	if f != nil do arguments.frame_id = f.id
-	ask(s, dap.SET_EXPRESSION, arguments, to_data(e.d.handle), proc(data: rawptr, body: ^dap.Set_Expression_Response_Body, err: base.Error) {
-		if d := get_debug(to_handle(data)); d != nil do finish(d, err)
+	ask(s, dap.SET_EXPRESSION, arguments, setting, proc(data: rawptr, body: ^dap.Set_Expression_Response_Body, err: base.Error) {
+		finish(data, body, err)
 	})
 }
 

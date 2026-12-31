@@ -11,9 +11,6 @@
 package hc_terminal
 
 import "base:runtime"
-import "core:bytes"
-import "core:image"
-import "core:image/png"
 import "core:sync"
 import "core:time"
 import "hc:base"
@@ -422,19 +419,19 @@ global_init :: proc() {
 }
 
 @(private = "file")
+MAX_PNG_PIXELS :: 100_000_000 // 10,000 x 10,000, the largest picture that Kitty's protocol allows
+
+@(private = "file")
 decode_png :: proc "c" (userdata: rawptr, allocator: ^ghostty.Allocator, data: [^]u8, length: uint, out: ^ghostty.Sys_Image) -> bool {
 	context = runtime.default_context() // any session may cause this
-	decoded, err := png.load_from_bytes(data[:length], image.Options{.alpha_add_if_missing})
-	if err != nil || decoded == nil do return false
-	defer png.destroy(decoded)
-	pixels := bytes.buffer_to_bytes(&decoded.pixels)
-	count := decoded.width * decoded.height
-	step := decoded.depth / 8 // 16-bit samples are big endian: keep the high byte
-	if decoded.channels != 4 || step == 0 || len(pixels) < count * 4 * step do return false
-	target := ghostty.alloc(allocator, uint(count * 4))
+	// What a program prints may be made to do harm: base.png_decode has a limit and ends, core:image/png does not always
+	pixels, w, h, ok := base.png_decode(data[:length], MAX_PNG_PIXELS)
+	if !ok do return false
+	defer delete(pixels)
+	target := ghostty.alloc(allocator, uint(len(pixels)))
 	if target == nil do return false
-	for i in 0 ..< count * 4 do target[i] = pixels[i * step]
-	out^ = {u32(decoded.width), u32(decoded.height), target, uint(count * 4)}
+	copy(target[:len(pixels)], pixels)
+	out^ = {u32(w), u32(h), target, uint(len(pixels))}
 	return true
 }
 

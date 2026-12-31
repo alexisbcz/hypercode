@@ -32,8 +32,7 @@ Status: type-checked only, never linked or run.
 
 ## Not ported
 
-- Windows: heuristics for ConPTY wrapping, `~`/drive resolution of links (only their detection is ported), and
-  `make_private_directory` for the integration scripts, which exists for macOS only. Linux needs that proc as well.
+- Windows: heuristics for ConPTY wrapping, `~`/drive resolution of links (only their detection is ported).
 - WSL and remote terminals, telemetry, extension-host environment collections (only a ready `path_prefix` is taken).
 - The PSReadLine module that VS Code ships for PowerShell; the script uses the one that is installed.
 - Agent command lines as shell types (`tabs.allowAgentCliTitle`), and tasks or debug terminals (`isFeatureTerminal`).
@@ -42,3 +41,9 @@ Status: type-checked only, never linked or run.
 
 - `session_create` starts the shell and, when the integration scripts changed, writes them (small files in the temporary directory).
 - `session_links_in_rows`, `session_text` and `session_snapshot` read as much of the grid as they are asked for, in one go.
+
+## Windows
+
+- Type-checked only; see `scripts/windows_sys_test`.
+- cmd has no shell integration (upstream has none either). WSL starts without it.
+- Git Bash and other shells that run on MSYS report their folder as `/c/...`; it is not turned into `c:/...`.

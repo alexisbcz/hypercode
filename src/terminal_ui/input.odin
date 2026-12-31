@@ -46,6 +46,7 @@ Input_State :: struct {
 	left_mods, right_mods: gfx.Modifiers, // held sides, as far as the key events told
 	composition:     [dynamic]u16,
 	composition_caret: int, // UTF-16 offset
+	clause_start:    int, // of the part that is being converted, else 0
 	composing:       bool,
 	selecting:       bool, // the left button is down and selects
 	right_captured:  bool, // the program got the right button
@@ -300,6 +301,7 @@ on_composition :: proc(data: rawptr, e: ^dom.Event) {
 	if i.composing {
 		append(&i.composition, ..base.text_units(e.data))
 		i.composition_caret = clamp(e.selection_start + e.selection_length, 0, len(i.composition))
+		i.clause_start = clamp(e.selection_start, 0, i.composition_caret) if e.selection_length > 0 else 0
 		if v.session.settings.scroll_on_input do terminal.session_scroll_to_bottom(v.session)
 	}
 	terminal.session_handle_composition(v.session, event)
@@ -329,7 +331,7 @@ composition_place :: proc(v: ^Terminal_View, cell: gfx.Vec2) -> (at: gfx.Vec2, w
 paint_composition :: proc(v: ^Terminal_View, out: ^[dynamic]gfx.Command, cell: gfx.Vec2) -> bool {
 	i := &v.input
 	if !i.composing || len(i.composition) == 0 || v.renderer.cursor.y >= len(v.renderer.rows) do return false
-	caret := caret_offset(v)
+	caret := offset_in_composition(v, v.input.composition_caret)
 	at, width, shaped := composition_place(v, cell)
 	scale := v.fonts.scale
 	foreground := terminal.to_gfx_color(v.renderer.foreground)
@@ -343,9 +345,9 @@ paint_composition :: proc(v: ^Terminal_View, out: ^[dynamic]gfx.Command, cell: g
 }
 
 @(private = "file")
-caret_offset :: proc(v: ^Terminal_View) -> f32 {
-	if v.input.composition_caret == 0 do return 0
-	return fonts_shape(&v.fonts, 0, composition_text(v, v.input.composition_caret)).width
+offset_in_composition :: proc(v: ^Terminal_View, at: int) -> f32 {
+	if at == 0 do return 0
+	return fonts_shape(&v.fonts, 0, composition_text(v, at)).width
 }
 
 // Tells the input method where its window belongs.
@@ -355,9 +357,9 @@ input_update_caret :: proc(v: ^Terminal_View) {
 	cell := gfx.Vec2{f32(v.fonts.cell.x), f32(v.fonts.cell.y)} / v.fonts.scale
 	at := gfx.Vec2{f32(r.cursor.x) * cell.x, f32(r.cursor.y) * cell.y}
 	if v.input.composing && len(v.input.composition) > 0 {
-		caret := caret_offset(v)
+		clause := offset_in_composition(v, v.input.clause_start)
 		at, _, _ = composition_place(v, cell)
-		at.x += caret
+		at.x += clause
 	}
 	dom.set_ime_caret(v.screen, {GUTTER_WIDTH + f64(at.x), r.top + f64(at.y), 1, f64(cell.y)})
 }

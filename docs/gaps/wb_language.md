@@ -17,3 +17,11 @@ Not built, or different from VS Code:
   - No find widget, no style sheets from `markdown.styles`, no scripts, no preview of notebooks or custom editors, no typographer.
 - **Hover texts** and the preview color at most 200,000 bytes of a code block.
 - `load_order.odin` imports `diffs` for the compiler only: without it Odin dev-2026-09 reports `Virtualized_Instance` as an invalid map key.
+
+## Linux
+
+- Pictures of the network in the Markdown preview need `libcurl.so.4`, see `extensions.md`.
+
+## Windows
+
+- Pictures of the preview come through WinHTTP. Type-checked only.

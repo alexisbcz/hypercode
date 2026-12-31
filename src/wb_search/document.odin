@@ -158,9 +158,9 @@ document_path :: proc(w: ^wb.Workbench, uri: base.Uri) -> string {
 document_uri :: proc(w: ^wb.Workbench, text: string) -> (uri: base.Uri, ok: bool) {
 	t := context.temp_allocator
 	if text == "" do return
-	if text[0] == '/' do return base.uri_file(text, t), true
+	if base.path_is_absolute(text) do return base.uri_file(text, t), true
 	if text == "~" || strings.has_prefix(text, "~/") {
-		return base.uri_file(strings.concatenate({os.get_env("HOME", t), text[1:]}, t), t), true
+		return base.uri_file(strings.concatenate({base.home_folder(t), text[1:]}, t), t), true
 	}
 	if strings.has_prefix(text, "untitled:") do return base.uri_parse(text, allocator = t), true
 	if w.workspace == nil || len(w.workspace.folders) == 0 do return

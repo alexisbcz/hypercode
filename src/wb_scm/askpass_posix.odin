@@ -1,3 +1,4 @@
+#+build darwin, linux
 // Written for Hypercode; behaviour follows vscode/extensions/git/src/askpass.ts (MIT)
 // git and ssh ask for user names, passwords and passphrases by running a program. Ours is a small script in a folder that only the
 // user can read. It hands the question to the editor through one named pipe and prints the answer that comes back through another.

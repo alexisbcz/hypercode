@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=Hypercode
+GenericName=Code Editor
+Comment=Edit code
+Exec=Hypercode %F
+Icon=dev.hypercode.app
+Terminal=false
+Categories=Development;IDE;TextEditor;
+MimeType=text/plain;inode/directory;
+StartupNotify=true
+StartupWMClass=dev.hypercode.app
+Keywords=editor;code;

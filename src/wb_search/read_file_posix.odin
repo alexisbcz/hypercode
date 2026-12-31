@@ -1,3 +1,4 @@
+#+build darwin, linux
 // Written for Hypercode.
 package wb_search
 
@@ -46,7 +47,7 @@ read_file :: proc(path: string, buffer: ^[dynamic]u8, max_size: i64) -> (status:
 @(private)
 real_path :: proc(path: string, allocator := context.temp_allocator) -> string {
 	name := strings.clone_to_cstring(path, context.temp_allocator)
-	buffer: [1024]u8 // PATH_MAX
+	buffer: [posix.PATH_MAX]u8
 	resolved := posix.realpath(name, raw_data(buffer[:]))
 	return strings.clone(string(resolved), allocator) if resolved != nil else ""
 }

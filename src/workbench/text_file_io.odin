@@ -1,5 +1,5 @@
 // Reading and writing text files without ever losing one. Behaviour follows vscode/src/vs/workbench/services/textfile and
-// platform/files (MIT); the way files are replaced is our own. The system calls are in text_file_io_darwin.odin.
+// platform/files (MIT); the way files are replaced is our own. The system calls are in text_file_io_posix.odin and the files of the systems.
 //
 // Everything runs in jobs of the thread pool. A File_Stamp says which state of the file on disk the text belongs to; a save names the
 // stamp that it expects, and does not touch a file that has another one.

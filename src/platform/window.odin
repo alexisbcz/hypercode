@@ -57,6 +57,7 @@ Window_Openable :: struct {
 
 MENU_STYLE_SETTING :: "window.menuStyle"
 MENU_BAR_VISIBILITY_SETTING :: "window.menuBarVisibility"
+REVEAL_LABEL :: "Reveal in Finder" when base.IS_MACINTOSH else "Reveal in File Explorer" when base.IS_WINDOWS else "Open Containing Folder"
 TITLE_BAR_STYLE_SETTING :: "window.titleBarStyle"
 CUSTOM_TITLE_BAR_VISIBILITY_SETTING :: "window.customTitleBarVisibility"
 
@@ -101,6 +102,7 @@ has_native_titlebar :: proc(c: ^Configuration_Service, style: Maybe(Titlebar_Sty
 }
 
 has_native_context_menu :: proc(c: ^Configuration_Service, style: Maybe(Titlebar_Style) = nil) -> bool {
+	when !base.IS_MACINTOSH do return false // gfx has no native menus there
 	native_title := has_native_titlebar(c, style)
 	switch configuration_service_get_string(c, MENU_STYLE_SETTING) {
 	case MENU_STYLE_NATIVE: return base.IS_MACINTOSH || native_title // no native menu with a custom title bar

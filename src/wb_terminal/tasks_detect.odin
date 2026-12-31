@@ -56,7 +56,7 @@ Scan :: struct {
 
 @(private)
 user_tasks_path :: proc(allocator := context.temp_allocator) -> string {
-	return base.posix_join(wb.application().paths.user_data, "tasks.json", allocator = allocator)
+	return base.path_join(wb.application().paths.user_data, "tasks.json", allocator = allocator)
 }
 
 // Reads all files again. The set belongs to the caller. In an untrusted workspace only the tasks of the user exist.
@@ -125,7 +125,7 @@ scan :: proc(s: ^Scan) {
 	add(s, .User, -1, s.user_file, a)
 	add(s, .Workspace_File, -1, s.workspace_file, a)
 	for folder, i in s.folders {
-		add(s, .Folder, i, base.posix_join(folder, ".vscode/tasks.json", allocator = a), a)
+		add(s, .Folder, i, base.path_join(folder, ".vscode/tasks.json", allocator = a), a)
 		s.visited = 0
 		if s.npm || s.make_ || s.cargo || s.odin do scan_folder(s, i, "", 0)
 	}
@@ -136,7 +136,7 @@ scan_folder :: proc(s: ^Scan, folder: int, relative: string, depth: int) {
 	s.visited += 1
 	if s.visited > FOLDER_LIMIT do return
 	a := mem.dynamic_arena_allocator(&s.arena)
-	path := s.folders[folder] if relative == "" else base.posix_join(s.folders[folder], relative, allocator = a)
+	path := s.folders[folder] if relative == "" else base.path_join(s.folders[folder], relative, allocator = a)
 	entries, err := os.read_all_directory_by_path(path, a)
 	if err != nil do return
 	slice.sort_by(entries, proc(x, y: os.File_Info) -> bool {return x.name < y.name})
@@ -150,17 +150,17 @@ scan_folder :: proc(s: ^Scan, folder: int, relative: string, depth: int) {
 		switch e.name {
 		case "package.json":
 			excluded := false
-			for pattern in s.npm_exclude do if base.glob_match_pattern(pattern, base.posix_join(path, e.name, allocator = a)) do excluded = true
+			for pattern in s.npm_exclude do if base.glob_match_pattern(pattern, base.path_join(path, e.name, allocator = a)) do excluded = true
 			if s.npm && !excluded {
 				manager := s.npm_manager
 				if manager == "auto" || manager == "" do manager = "pnpm" if has(entries, "pnpm-lock.yaml") else "yarn" if has(entries, "yarn.lock") else "bun" if has(entries, "bun.lockb") || has(entries, "bun.lock") else "npm"
-				scan_npm(s, folder, relative, base.posix_join(path, e.name, allocator = a), manager)
+				scan_npm(s, folder, relative, base.path_join(path, e.name, allocator = a), manager)
 			}
 		case "Makefile", "makefile", "GNUmakefile":
-			if s.make_ do scan_make(s, folder, relative, base.posix_join(path, e.name, allocator = a))
+			if s.make_ do scan_make(s, folder, relative, base.path_join(path, e.name, allocator = a))
 		case "Cargo.toml":
 			// Members of a cargo workspace build with their root
-			if s.cargo && relative == "" do scan_cargo(s, folder, base.posix_join(path, e.name, allocator = a), entries)
+			if s.cargo && relative == "" do scan_cargo(s, folder, base.path_join(path, e.name, allocator = a), entries)
 		}
 		if strings.has_suffix(e.name, ".odin") do has_odin = true
 	}
@@ -168,7 +168,7 @@ scan_folder :: proc(s: ^Scan, folder: int, relative: string, depth: int) {
 		package_ := "." if relative == "" else relative
 		main := false
 		for e in entries do if e.type != .Directory && strings.has_suffix(e.name, ".odin") && !main {
-			if text, ok := read_text(base.posix_join(path, e.name, allocator = a), a); ok do main = strings.contains(text, "\nmain :: proc")
+			if text, ok := read_text(base.path_join(path, e.name, allocator = a), a); ok do main = strings.contains(text, "\nmain :: proc")
 		}
 		append(&s.tasks, Found_Task{folder = folder, type = "odin", name = "check", package_ = package_, detail = "odin check"})
 		append(&s.tasks, Found_Task{folder = folder, type = "odin", name = "test", package_ = package_, detail = "odin test", group = "test"})
@@ -180,7 +180,7 @@ scan_folder :: proc(s: ^Scan, folder: int, relative: string, depth: int) {
 	if depth >= DEPTH_LIMIT do return
 	for e in entries {
 		if e.type != .Directory || strings.has_prefix(e.name, ".") || e.name == "node_modules" || e.name == "target" || e.name == "vendor" do continue
-		scan_folder(s, folder, e.name if relative == "" else base.posix_join(relative, e.name, allocator = a), depth + 1)
+		scan_folder(s, folder, e.name if relative == "" else base.path_join(relative, e.name, allocator = a), depth + 1)
 	}
 }
 
@@ -257,7 +257,7 @@ scan_cargo :: proc(s: ^Scan, folder: int, path: string, entries: []os.File_Info)
 	a := mem.dynamic_arena_allocator(&s.arena)
 	text, ok := read_text(path, a)
 	if !ok do return
-	runs := strings.contains(text, "[[bin]]") || strings.contains(text, "default-run") || os.exists(base.posix_join(s.folders[folder], "src/main.rs", allocator = a))
+	runs := strings.contains(text, "[[bin]]") || strings.contains(text, "default-run") || os.exists(base.path_join(s.folders[folder], "src/main.rs", allocator = a))
 	append(&s.tasks, Found_Task{folder = folder, type = "cargo", name = "build", group = "build"})
 	append(&s.tasks, Found_Task{folder = folder, type = "cargo", name = "check", group = "build"})
 	append(&s.tasks, Found_Task{folder = folder, type = "cargo", name = "test", group = "test"})

@@ -217,7 +217,7 @@ font_families :: proc(value: string, allocator: mem.Allocator) -> []string {
 	rest := value
 	for part in strings.split_iterator(&rest, ",") {
 		name := strings.trim(strings.trim_space(part), "\"'")
-		if name == "" || name == "monospace" do continue
+		if name == "" do continue
 		append(&out, strings.clone(name, allocator))
 	}
 	return out[:]

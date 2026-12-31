@@ -102,7 +102,7 @@ Prepared_Query :: struct {
 
 @(private = "file")
 prepare_piece :: proc(original: string16, allocator: runtime.Allocator) -> (piece: Prepared_Query_Piece) {
-	other_separator: u16 = '/' when ODIN_OS == .Windows else '\\'
+	other_separator: u16 = '\\' // paths use "/" on every system
 	piece.original = text_clone_utf16(original, allocator)
 	piece.original_lowercase = text_to_lower_case(original, allocator)
 	// Help users to search for paths with the separator of the other platform

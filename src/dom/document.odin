@@ -31,6 +31,12 @@ Host :: struct {
 	start_drag:         proc(data: rawptr, source: gfx.Drag_Source) -> bool,
 	// Bytes behind a url() that is not a data: URI. The caller frees them.
 	load_resource:      proc(data: rawptr, url: string, allocator := context.allocator) -> (bytes: []u8, ok: bool),
+	// For assistive technology; see accessibility_tree.odin.
+	window_scale:       proc(data: rawptr) -> f64, // device pixels per point of the window; `Document.scale` also has the zoom
+	accessible_event:   proc(data: rawptr, id: gfx.Accessible_Id, event: gfx.Accessible_Event),
+	accessible_gone:    proc(data: rawptr, id: gfx.Accessible_Id),
+	announce:           proc(data: rawptr, text: string, assertive: bool),
+	source_ended:       proc(data: rawptr), // the document dies: its accessible_source must not be used any longer
 }
 
 // One window's content. Main thread only. Fields are read-only for users.
@@ -122,6 +128,7 @@ Document :: struct {
 	scrollbar:        Scrollbar_State,
 	selection:        Selection,
 	highlights:       [dynamic]Highlight,
+	accessibility:    ^Accessibility, // nil until a client asks
 	user_data:        rawptr, // for the application
 }
 
@@ -181,6 +188,8 @@ document_create :: proc(host: Host, width, height, scale: f64, allocator := cont
 // Frees the document with all nodes. Sheets created by the caller stay alive; disposables of listeners must be disposed before.
 document_destroy :: proc(d: ^Document) {
 	if d == nil do return
+	if d.host.source_ended != nil do d.host.source_ended(d.host.data)
+	accessibility_destroy(d)
 	d.busy = 0
 	d.focus, d.hover, d.active, d.capture = nil, nil, nil, nil
 	for a in d.running do a.dead = true
@@ -428,6 +437,7 @@ child_inserted :: proc(p, n: ^Node) {
 	if .Svg in p.flags do svg_changed(p)
 	mark_children_layout(p)
 	if len(d.mutation_observers) > 0 do notify_children(p, {n}, nil, n.prev, n.next)
+	if d.accessibility != nil do accessible_children_changed(p, {n})
 }
 
 @(private = "file")
@@ -502,6 +512,7 @@ child_removed :: proc(p, n, prev, next: ^Node) {
 	if .Svg in p.flags do svg_changed(p)
 	mark_children_layout(p)
 	if len(d.mutation_observers) > 0 do notify_children(p, nil, {n}, prev, next)
+	if d.accessibility != nil do accessible_children_changed(p, nil)
 }
 
 @(private = "file")
@@ -536,6 +547,7 @@ children_moved :: proc(p: ^Node, added, removed: []^Node, prev, next: ^Node) {
 	if .Svg in p.flags do svg_changed(p)
 	mark_children_layout(p)
 	if len(d.mutation_observers) > 0 do notify_children(p, added, removed, prev, next)
+	if d.accessibility != nil do accessible_children_changed(p, added)
 }
 
 @(private)
@@ -547,6 +559,10 @@ text_changed :: proc(n: ^Node) {
 	mark_layout(n)
 	mark_paint(n)
 	if len(n.doc.mutation_observers) > 0 do notify_text(n)
+	if n.doc.accessibility != nil {
+		accessible_changed(n, .Value)
+		accessible_live_change(p, n)
+	}
 }
 
 // Attributes with a direct effect besides styling.
@@ -589,6 +605,7 @@ attribute_effect :: proc(n: ^Node, name: Atom) {
 forget_node :: proc(d: ^Document, n: ^Node) {
 	if n.cb != nil && len(n.cb.abs) > 0 do unregister_abs(n)
 	for c in n.abs do if c.cb == n do c.cb = nil
+	if n.accessible_id != 0 do accessible_node_gone(n)
 	if d.focus == n do focus_forget(d)
 	if d.hover == n do d.hover = nil
 	if d.active == n do d.active = nil

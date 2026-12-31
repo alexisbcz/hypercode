@@ -26,12 +26,12 @@ persistence_enabled :: proc(t: ^Terminals) -> bool {
 text_folder :: proc(t: ^Terminals, allocator := context.temp_allocator) -> string {
 	id := t.w.services.storage.workspace_id
 	if id == "" do return ""
-	return base.posix_join(wb.application().paths.user_data, "terminals", id, allocator = allocator)
+	return base.path_join(wb.application().paths.user_data, "terminals", id, allocator = allocator)
 }
 
 @(private = "file")
 text_path :: proc(folder: string, id: int, allocator := context.temp_allocator) -> string {
-	return base.posix_join(folder, wb.sh_int(id), allocator = allocator)
+	return base.path_join(folder, wb.sh_int(id), allocator = allocator)
 }
 
 @(private)

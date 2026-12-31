@@ -205,7 +205,7 @@ to_marker :: proc(m: ^Markers, data: Marker_Data) -> (marker: Marker, ok: bool) 
 	d.start_column = d.start_column if d.start_column > 0 else 1
 	d.end_line_number = d.end_line_number if d.end_line_number >= d.start_line_number else d.start_line_number
 	d.end_column = d.end_column if d.end_column > 0 else d.start_column
-	return {m.owner, m.resource, d}, true
+	return {m.owner, m.resource, d, 0}, true
 }
 
 @(private = "file")
@@ -272,6 +272,9 @@ marker_service_change_one :: proc(s: ^Marker_Service, owner: string, resource: b
 	markers := markers_create(owner, resource)
 	list := make([dynamic]Marker, heap())
 	for data in marker_data do if marker, ok := to_marker(markers, data); ok do append(&list, marker)
+	@(static) serial: u64
+	serial += 1
+	for &marker in list do marker.serial = serial
 	markers.markers = list[:]
 	markers.is_truncated = is_truncated
 	data_set(s, markers)

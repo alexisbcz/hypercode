@@ -8,3 +8,12 @@
 - The icon is `assets/app/Hypercode.icon` (Icon Composer); `assets/app/icon.sh` compiles it.
 - Closing a window does not run `code_lens_cache_destroy`, `inlay_hints_cache_destroy` and `default_color_provider_destroy` of `editor_contrib`:
   `window_destroy` in `src/workbench/window.odin` has no hook after the editors and before `destroy_editor_services`.
+
+## Linux
+
+- The external terminal of the debugger is chosen by a list of known names, first those of the desktop in use; there is no setting for it. The
+  terminal does not tell the process id, so that "stop" goes through the debug adapter only.
+
+## Windows
+
+- The external terminal is a console window. A PowerShell in it starts the program and waits for Enter at the end. Type-checked only.

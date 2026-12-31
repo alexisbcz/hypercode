@@ -44,6 +44,7 @@ loaded_view_create :: proc(_: rawptr, w: ^wb.Workbench, view: ^wb.View) -> wb.Vi
 	v.host = wb.sh_element(w.doc, "debug-pane")
 	dom.append_child(view.body, v.host)
 	v.tree = debug_tree_create(w, v.host, {
+		label = "Debug Loaded Scripts",
 		data = v,
 		fill = proc(data: rawptr, node: int, content: ^dom.Element) {
 			v := (^Loaded_View)(data)
@@ -203,7 +204,7 @@ loaded_pick :: proc(d: ^Debug) {
 	list := pick_list_create()
 	for s in d.sessions do if !s.ended && len(s.loaded) > 0 {
 		pick_list_separator(list, session_label(s))
-		for source in s.loaded do pick_list_add(list, source.key, one_line(source_name(source), 300), one_line(base.posix_dirname(source_label(d, source)), 500))
+		for source in s.loaded do pick_list_add(list, source.key, one_line(source_name(source), 300), one_line(base.path_dirname(source_label(d, source)), 500))
 	}
 	pick_show(d.w, list, {placeholder = "Search loaded scripts by name", match_on_description = true}, nil, proc(_: rawptr, w: ^wb.Workbench, item: ^Pick_Item) {
 		if item == nil do return

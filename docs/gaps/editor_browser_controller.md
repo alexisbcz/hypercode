@@ -23,6 +23,8 @@ Status: type-checked only, never run.
 
 - While IME is disabled the element keeps the focus with `contenteditable="false"`, instead of a read-only text area taking it.
 - A click or an edit elsewhere during a composition keeps the provisional text and cancels the composition a moment later.
+- Screen readers get the whole text from the model (`accessible_text.odin`), not the page around the cursor. Collapsed and hidden lines are
+  part of the value, but not lines of their own. A diff editor says nothing about which lines were added or removed.
 - The screen reader text is written in `render`, not in `prepare_render`, which must not change the tree.
 
 ## Needs wiring by others

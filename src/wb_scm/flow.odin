@@ -567,9 +567,9 @@ Git_Result :: struct {
 	ok:            bool,
 }
 
-// The longest list of paths for one command. The system allows a megabyte, together with the environment.
+// The longest list of paths for one command. macOS allows a megabyte, together with the environment; Windows 32767 characters.
 @(private)
-MAX_PATHS_BYTES :: 200_000
+MAX_PATHS_BYTES :: 20_000 when ODIN_OS == .Windows else 200_000
 
 // Runs git once, or several times when there are many paths. Stops at the first failure. Without a lane that is held already it takes
 // the one of the options for the time of the command.

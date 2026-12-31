@@ -118,6 +118,14 @@ BARS_CSS :: `
 .monaco-workbench .titlebar .monaco-toolbar .actions-container { gap: 4px; }
 .monaco-workbench .titlebar .manage-button { display: flex; align-items: center; justify-content: center; width: 22px; height: 22px; margin: 0 8px 0 4px; border-radius: 5px; cursor: pointer; }
 .monaco-workbench .titlebar .manage-button:hover { background-color: var(--vscode-toolbar-hoverBackground); }
+.monaco-workbench.linux .titlebar-left, .monaco-workbench.windows .titlebar-left { min-width: min-content; }
+.monaco-workbench .titlebar .title-menus { display: flex; flex-shrink: 0; align-items: center; height: 100%; margin-left: 6px; font-size: 13px; }
+.monaco-workbench .titlebar .title-menu { display: flex; align-items: center; height: 22px; padding: 0 8px; border-radius: 5px; white-space: nowrap; cursor: default; }
+.monaco-workbench .titlebar .title-menu:hover, .monaco-workbench .titlebar .title-menu.open { color: var(--vscode-menubar-selectionForeground); background-color: var(--vscode-menubar-selectionBackground); }
+.monaco-workbench .titlebar .window-controls { display: flex; flex-shrink: 0; height: 100%; margin-left: 6px; }
+.monaco-workbench .titlebar .window-button { display: flex; align-items: center; justify-content: center; width: 46px; height: 100%; cursor: default; }
+.monaco-workbench .titlebar .window-button:hover { background-color: var(--vscode-toolbar-hoverBackground); }
+.monaco-workbench .titlebar .window-close:hover { color: white; background-color: #e81123e6; }
 
 .monaco-workbench .part.activitybar { background-color: var(--vscode-activityBar-background); }
 .monaco-workbench .part.activitybar.left { border-right: 1px solid var(--vscode-activityBar-border, transparent); }

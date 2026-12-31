@@ -126,6 +126,7 @@ view_overlay_widgets_set_widget_position :: proc(v: ^View_Overlay_Widgets, widge
 		update_max_min_width(v)
 		return false
 	}
+	if p.preference == nil && data.preference != nil do dom.style_remove(data.dom_node, .Top)
 	data.preference, data.stack = p.preference, p.stack_ordinal
 	ec.view_event_handler_set_should_render(&v.handler)
 	update_max_min_width(v)
@@ -158,7 +159,7 @@ render_widget :: proc(v: ^View_Overlay_Widgets, w: Widget_Data, stack_coordinate
 	stack, is_stacked := w.stack.?
 	_ = stack
 	switch p in w.preference {
-	case nil: dom.style_remove(node, .Top)
+	case nil: // placed by its owner, for example by a view zone
 	case Overlay_Widget_Position_Preference:
 		switch p {
 		case .Top_Right_Corner, .Bottom_Right_Corner:

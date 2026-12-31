@@ -2,9 +2,6 @@
 package dom
 
 import "core:encoding/base64"
-import "core:image"
-@(require) import "core:image/jpeg"
-@(require) import "core:image/png"
 import "core:math"
 import "core:strings"
 import "hc:base"
@@ -63,6 +60,12 @@ percent_decode :: proc(s: string, allocator := context.allocator) -> []u8 {
 	return out[:]
 }
 
+@(private = "file")
+MAX_IMAGE_PIXELS :: 100_000_000
+
+@(private = "file")
+image_size_allowed :: proc(w, h: int) -> bool { return w > 0 && h > 0 && w <= 65_536 && h <= 65_536 && w * h <= MAX_IMAGE_PIXELS }
+
 @(private)
 image_get :: proc(d: ^Document, url: Atom) -> ^Image_Resource {
 	if url == 0 do return nil
@@ -87,20 +90,13 @@ image_get :: proc(d: ^Document, url: Atom) -> ^Image_Resource {
 		}
 		return r
 	}
-	img, err := image.load_from_bytes(bytes, {.alpha_add_if_missing}, context.temp_allocator)
-	if err != nil || img == nil || img.depth != 8 || d.host.texture_create == nil do return r
-	pixels := img.pixels.buf[:]
-	if img.channels != 4 {
-		if img.channels != 3 do return r
-		rgba := make([]u8, img.width * img.height * 4, context.temp_allocator)
-		for i in 0 ..< img.width * img.height {
-			copy(rgba[i * 4:], pixels[i * 3:i * 3 + 3])
-			rgba[i * 4 + 3] = 255
-		}
-		pixels = rgba
-	}
-	r.texture = d.host.texture_create(d.host.data, img.width, img.height, pixels)
-	r.w, r.h = f64(img.width), f64(img.height)
+	if d.host.texture_create == nil do return r
+	// The picture may come from anywhere: these readers have a limit and always end, those of core:image do not
+	pixels, w, h, decoded := base.png_decode(bytes, MAX_IMAGE_PIXELS, context.temp_allocator)
+	if !decoded do pixels, w, h, decoded = gfx.jpeg_load(bytes, image_size_allowed, context.temp_allocator)
+	if !decoded do return r
+	r.texture = d.host.texture_create(d.host.data, w, h, pixels)
+	r.w, r.h = f64(w), f64(h)
 	r.ok = r.texture != 0
 	return r
 }

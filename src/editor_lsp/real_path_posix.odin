@@ -1,3 +1,4 @@
+#+build darwin, linux
 // Written for Hypercode: upstream does not look at where symbolic links lead
 package editor_lsp
 

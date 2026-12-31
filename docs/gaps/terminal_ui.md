@@ -29,8 +29,8 @@ in which `src/terminal` has another package name.
 - `Copy Output as HTML` selects the output for a moment and restores the selection.
 - Pasting with `paste_warning = .Auto` asks when libghostty calls the text unsafe, which includes control sequences in a single line.
   Without a window and without an `ask` hook such a paste is dropped.
-- Screen readers get `aria-valuetext` with the visible rows (updated once a second, only with `screen_reader`) and
-  `view_accessible_content` for a bridge, instead of one list element per row.
+- Screen readers get the terminal as one text area (`view_accessible_content`), instead of one list element per row: the last 1000 rows, or all
+  from the first visible one on when scrolled further up. `aria-valuetext` with the visible rows is updated once a second with `screen_reader`.
 - Cells above and below the viewport are not drawn while scrolling: the terminal scrolls by whole rows, without smooth scrolling.
 
 ## Left to `app`

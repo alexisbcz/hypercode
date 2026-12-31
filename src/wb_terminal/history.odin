@@ -178,13 +178,17 @@ shell_history_path :: proc(i: ^Instance) -> string {
 	home := pty.home_directory(context.temp_allocator)
 	#partial switch i.session.shell_type {
 	case .Zsh, .Bash:
-		if path, ok := env_lookup(i.t.environment, "HISTFILE"); ok && path != "" && base.posix_is_absolute(path) do return path
-		return base.posix_join(home, ".zsh_history" if i.session.shell_type == .Zsh else ".bash_history", allocator = context.temp_allocator)
+		if path, ok := env_lookup(i.t.environment, "HISTFILE"); ok && path != "" && base.path_is_absolute(path) do return path
+		return base.path_join(home, ".zsh_history" if i.session.shell_type == .Zsh else ".bash_history", allocator = context.temp_allocator)
 	case .Fish:
-		if path, ok := env_lookup(i.t.environment, "XDG_DATA_HOME"); ok && path != "" do return base.posix_join(path, "fish/fish_history", allocator = context.temp_allocator)
-		return base.posix_join(home, ".local/share/fish/fish_history", allocator = context.temp_allocator)
+		if path, ok := env_lookup(i.t.environment, "XDG_DATA_HOME"); ok && path != "" do return base.path_join(path, "fish/fish_history", allocator = context.temp_allocator)
+		return base.path_join(home, ".local/share/fish/fish_history", allocator = context.temp_allocator)
 	case .Pwsh:
-		return base.posix_join(home, ".local/share/powershell/PSReadLine/ConsoleHost_history.txt", allocator = context.temp_allocator)
+		if base.IS_WINDOWS {
+			data, _ := env_lookup(i.t.environment, "APPDATA")
+			return base.path_join(data, "Microsoft/Windows/PowerShell/PSReadLine/ConsoleHost_history.txt", allocator = context.temp_allocator) if data != "" else ""
+		}
+		return base.path_join(home, ".local/share/powershell/PSReadLine/ConsoleHost_history.txt", allocator = context.temp_allocator)
 	}
 	return ""
 }
@@ -314,7 +318,7 @@ recent_show :: proc(r: ^Recent, file: []string) {
 		instance := instance_from_id(terminals_of(w), recent.instance)
 		if item == nil || instance == nil || instance.session == nil do return
 		text := item.id
-		if recent.kind == .Directory do text = strings.concatenate({"cd ", shell_quote(text)}, context.temp_allocator)
+		if recent.kind == .Directory do text = cd_command(shell_name(instance), text)
 		// What the user typed so far would mix with it
 		if instance.session.shell_type != .Unknown && instance.session.shell_type != .Other do instance_send_raw(instance, "\x15" if instance.session.shell_type != .Pwsh else "\x03")
 		instance_send_text(instance, text, !recent.insert_only)
@@ -338,6 +342,17 @@ show_command_output :: proc(i: ^Instance, c: ^terminal.Command) {
 	if c.finished do when_ = fmt.tprintf("%s (%v)", c.command_line, time.duration_round(c.duration, time.Millisecond))
 	w := i.t.w
 	base.promise_release(w.editors.open(w.editors.data, {contents = output, language_id = "plaintext", label = when_}, .Active_Group))
+}
+
+@(private = "file")
+cd_command :: proc(shell, folder: string) -> string {
+	text := strings.concatenate({"cd ", shell_quote(folder)}, context.temp_allocator)
+	when ODIN_OS == .Windows do switch shell_kind(shell) {
+	case .Cmd: text = strings.concatenate({"cd /d ", cmd_quote(folder)}, context.temp_allocator)
+	case .Power_Shell: text = strings.concatenate({"cd ", power_shell_quote(folder)}, context.temp_allocator)
+	case .Posix:
+	}
+	return text
 }
 
 // For POSIX shells and fish: safe text stays as it is, the rest gets single quotes.

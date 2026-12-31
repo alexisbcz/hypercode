@@ -53,7 +53,7 @@ SHIFT :: base.KEY_MOD_SHIFT
 @(private = "file")
 ALT :: base.KEY_MOD_ALT
 @(private = "file")
-CTRL :: base.KEY_MOD_WIN_CTRL
+CTRL :: base.KEY_MOD_WIN_CTRL when base.IS_MACINTOSH else base.KEY_MOD_CTRL_CMD
 
 @(private = "file")
 code :: proc(k: base.Key_Code) -> u32 {return u32(k)}
@@ -387,7 +387,7 @@ repository_of :: proc(s: ^Scm, args: []any) -> ^Repository {
 @(private = "file")
 path_argument :: proc(args: []any) -> string {
 	text := wb.sh_arg_string(args, 0)
-	if text == "" || text[0] == '/' do return text
+	if text == "" || base.path_is_absolute(text) do return text
 	if uri := base.uri_parse(text, allocator = context.temp_allocator); uri.scheme == "file" do return base.uri_fs_path(uri, context.temp_allocator)
 	return ""
 }

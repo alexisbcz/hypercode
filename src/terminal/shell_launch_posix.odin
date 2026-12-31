@@ -1,3 +1,4 @@
+#+build darwin, linux
 // Ported from vscode/src/vs/platform/terminal/node/terminalEnvironment.ts (MIT)
 package hc_terminal
 

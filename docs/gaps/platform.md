@@ -33,7 +33,7 @@ cells and web file handles, window types of agent windows, Electron window confi
 
 ## Unfinished
 
-- Only macOS: no disk provider, watcher or keyboard layout reader for Windows and Linux. windowsKeyboardMapper.ts, the Wayland keymap setting
+- windowsKeyboardMapper.ts, the Wayland keymap setting
   and the layout detection from key presses (keyboardLayoutOfKeyPress.ts) are not ported.
 - The ISO/ANSI swap of the keys left of "1" and "Z" is not handled in the keyboard layout reader; `gfx` reports the same codes, so both agree.
 - Label formatters that upstream caches between sessions for remote extensions (`registerCachedFormatter`) are not ported.
@@ -62,3 +62,23 @@ cells and web file handles, window types of agent windows, Electron window confi
 - **Hidden menu items**: one change event for all menus.
 - Shutdown order matters: dispose registrations before `platform_shutdown`.
 - Messages are English only.
+
+## Linux
+
+- Files: a copy keeps mode, extended attributes and access lists, not the times. The creation time is shown where the file system has one and
+  is not set.
+- Watching (inotify): the limit of the system (`fs.inotify.max_user_watches`) is reported once, and folders beyond it are not watched.
+  Renaming a folder above the watched one is not noticed. Network file systems report only changes made on this machine. After an overflow
+  of the queue everything is compared with the disk and only differences are reported.
+- Files that are found in a folder that has just been made are reported one by one; macOS often reports the folder only.
+- The keyboard layout comes from SDL and has no name: the keyboard shortcuts editor cannot say which one is in use.
+
+## Windows
+
+- Checked on Windows Server 2025 by `scripts/windows_sys_test`.
+- `ReadDirectoryChangesW` drops events when its buffer overflows. The watcher then fires an error ("Events were dropped …") and does not guess which files changed.
+- The watcher looks every 5 seconds whether the watched folder itself is still there.
+- Creating symbolic links needs the developer mode or an administrator. Copying a folder with links fails without it.
+- What the recycle bin would delete for good (too large, or a drive without a bin) is refused with an error.
+- Paths are compared with their letters as they are, except where upstream ignores case. Drive letters are always small, and paths of the command line get the letters that the disk has.
+- Keyboard layout: only keys that `ToUnicodeEx` explains; the names come from the registry.

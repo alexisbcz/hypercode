@@ -248,7 +248,8 @@ scm_view_update :: proc(v: ^Scm_View) {
 	status := r.status
 	wb.sh_show(v.input_row, wb.sh_bool(s.w, "git.showCommitInput", true))
 	branch := status.head.name if status != nil else ""
-	placeholder := fmt.tprintf("Message (⌘⏎ to commit on \"%s\")", branch) if branch != "" else "Message (⌘⏎ to commit)"
+	KEYS :: "⌘⏎" when ODIN_OS == .Darwin else "Ctrl+Enter"
+	placeholder := fmt.tprintf("Message (%s to commit on \"%s\")", KEYS, branch) if branch != "" else "Message (" + KEYS + " to commit)"
 	base_ui.input_box_set_placeholder(v.input, placeholder)
 	scm_view_message_changed(s, r)
 	update_button(v)
@@ -409,6 +410,7 @@ make_tree :: proc(v: ^Scm_View) {
 			}},
 		},
 		render = {
+			aria_label = "Source Control Management",
 			item_height = 22,
 			rows = {data = v, label = row_label, detail = row_detail, tooltip = row_tooltip, icon = row_icon, decoration = row_decoration, attributes = row_attributes, actions = row_actions, on_action = on_row_action, on_activate = on_row_activate},
 		},
@@ -862,7 +864,7 @@ on_context_menu :: proc(data: rawptr, item: trees.Context_Menu_Item, ctx: trees.
 		if m.single do add(&entries, "Open File History", .File_History, change.kind == .Untracked)
 		add(&entries, "Copy Path", .Copy_Path)
 		add(&entries, "Copy Relative Path", .Copy_Relative)
-		add(&entries, "Reveal in Finder", .Reveal)
+		add(&entries, platform.REVEAL_LABEL, .Reveal)
 	}
 	box := ctx.anchor_rect
 	anchor := base.Anchor{x = f64(box.x), y = f64(box.y), width = f64(box.w), height = f64(box.h)}

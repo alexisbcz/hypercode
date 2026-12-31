@@ -22,6 +22,7 @@ Key_Node :: struct {
 @(private)
 Key_Tree_Options :: struct {
 	data:      rawptr,
+	label:     string, // for screen readers, static
 	hooks:     trees.Row_Hooks, // `data` is that of the owner; find the node of a row with key_tree_row
 	on_select: proc(data: rawptr, node: int), // -1 = nothing
 	on_menu:   proc(data: rawptr, node: int, anchor: base_ui.Context_Menu_Anchor), // call key_tree_close_menu when it ends
@@ -69,6 +70,7 @@ key_tree_create :: proc(w: ^wb.Workbench, parent: ^dom.Element, options: Key_Tre
 		on_expanded_change = {t, on_expanded},
 	}
 	o.rows = options.hooks
+	o.aria_label = options.label
 	o.item_height = options.row_height if options.row_height != 0 else 22
 	o.single_selection = true
 	if options.on_menu != nil {

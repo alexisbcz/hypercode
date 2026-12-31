@@ -291,8 +291,8 @@ handle_line :: proc(c: ^Collector, line: string) {
 	}
 	x := &c.watched[index]
 	path, _ := strings.replace_all(file, "\\", "/", context.temp_allocator)
-	absolute := base.posix_is_absolute(path)
-	relative := path if absolute else base.posix_join(x.prefix, path, allocator = context.temp_allocator)
+	absolute := base.path_is_absolute(path)
+	relative := path if absolute else base.path_join(x.prefix, path, allocator = context.temp_allocator)
 	root := path if absolute else strings.concatenate({"/", path}, context.temp_allocator)
 	switch x.matcher.location {
 	case .Absolute: record(c, w, index, marker, root)
@@ -342,7 +342,7 @@ handle_line :: proc(c: ^Collector, line: string) {
 		defer base.promise_release(p)
 		_ = wb.sh_then(p, s, proc(data: rawptr, found: string, _: base.Error) {
 			s := (^Search)(data)
-			fallback := s.file if len(s.include) == 0 else base.posix_join(s.include[0], s.file, allocator = context.temp_allocator)
+			fallback := s.file if len(s.include) == 0 else base.path_join(s.include[0], s.file, allocator = context.temp_allocator)
 			resume(s.c, found if found != "" else fallback)
 		}, proc(data: rawptr) {
 			s := (^Search)(data)
@@ -359,12 +359,12 @@ handle_line :: proc(c: ^Collector, line: string) {
 @(private = "file")
 search_file :: proc(folder, file: string, exclude: []string, depth: int) -> string {
 	if depth > 32 || contains_string(exclude, folder) do return ""
-	candidate := base.posix_join(folder, file, allocator = context.temp_allocator)
+	candidate := base.path_join(folder, file, allocator = context.temp_allocator)
 	if os.exists(candidate) do return strings.clone(candidate, wb.sh_heap())
 	entries, err := os.read_all_directory_by_path(folder, context.temp_allocator)
 	if err != nil do return ""
 	for e in entries do if e.type == .Directory && e.name != ".git" && e.name != "node_modules" {
-		if found := search_file(base.posix_join(folder, e.name, allocator = context.temp_allocator), file, exclude, depth + 1); found != "" do return found
+		if found := search_file(base.path_join(folder, e.name, allocator = context.temp_allocator), file, exclude, depth + 1); found != "" do return found
 	}
 	return ""
 }
@@ -548,7 +548,7 @@ try_begin :: proc(c: ^Collector, w: ^wb.Workbench, line: string) -> bool {
 		if !x.active do started = true
 		x.active = true
 		if has_file && file != "" {
-			path := file if base.posix_is_absolute(file) else base.posix_join(x.prefix, file, allocator = context.temp_allocator)
+			path := file if base.path_is_absolute(file) else base.path_join(x.prefix, file, allocator = context.temp_allocator)
 			add_stale(c, x.matcher.owner, base.uri_file(path, context.temp_allocator))
 		} else do mark_stale(c, w, x.matcher.owner)
 	}
@@ -590,7 +590,7 @@ applies :: proc(w: ^wb.Workbench, to: Apply_To, uri: base.Uri) -> bool {
 record :: proc(c: ^Collector, w: ^wb.Workbench, index: int, marker: platform.Marker_Data, path: string) {
 	h := wb.sh_heap()
 	m := c.watched[index].matcher
-	uri := base.uri_file(base.posix_normalize(path, context.temp_allocator), context.temp_allocator)
+	uri := base.uri_file(base.path_normalize(path, context.temp_allocator), context.temp_allocator)
 	key := base.uri_to_string(uri, allocator = context.temp_allocator)
 	for i := len(c.stale) - 1; i >= 0; i -= 1 do if c.stale[i].owner == m.owner && c.stale[i].key == key {
 		free_stale(c.stale[i])

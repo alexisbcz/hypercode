@@ -3,6 +3,7 @@
 // Programs that a debug adapter wants to run in a terminal.
 package wb_terminal
 
+@(require) import "core:fmt"
 import "core:strings"
 import "hc:base"
 import "hc:pty"
@@ -84,11 +85,11 @@ run_in_terminal :: proc(w: ^wb.Workbench, request: Run_In_Terminal) -> ^base.Pro
 	return result
 }
 
-@(private = "file")
+@(private)
 shell_name :: proc(i: ^Instance) -> string {
 	path := i.launch.shell
 	if path == "" do path = pty.default_shell(context.temp_allocator)
-	return base.posix_basename(path)
+	return base.path_basename(path)
 }
 
 // One line for the given shell that changes the directory, sets the environment and runs the program. A space in front keeps it out of
@@ -98,6 +99,7 @@ prepare_command :: proc(shell: string, args: []string, shell_syntax: bool, cwd: 
 	strings.write_byte(&b, ' ')
 	if strings.contains(shell, "pwsh") || strings.contains(shell, "powershell") {
 		quote :: proc(s: string) -> string {
+			when ODIN_OS == .Windows do return power_shell_quote(s)
 			inner, _ := strings.replace_all(s, "'", "''", context.temp_allocator)
 			return strings.concatenate({"'", inner, "'"}, context.temp_allocator)
 		}
@@ -119,6 +121,19 @@ prepare_command :: proc(shell: string, args: []string, shell_syntax: bool, cwd: 
 		for a, i in args {
 			if i > 0 do strings.write_byte(&b, ' ')
 			strings.write_string(&b, a if shell_syntax else quote(a))
+		}
+		return strings.to_string(b)
+	}
+	when ODIN_OS == .Windows do if shell_kind(shell) == .Cmd {
+		if cwd != "" do fmt.sbprintf(&b, "cd /d %s && ", cmd_quote(cwd))
+		for v in env {
+			// The quotes are around both, so that no space becomes part of the value
+			inner, _ := strings.replace_all(strings.concatenate({v.name, "=", v.value.? or_else ""}, context.temp_allocator), "\"", "", context.temp_allocator)
+			fmt.sbprintf(&b, `set "%s" && `, inner)
+		}
+		for a, i in args {
+			if i > 0 do strings.write_byte(&b, ' ')
+			strings.write_string(&b, a if shell_syntax else cmd_quote(a))
 		}
 		return strings.to_string(b)
 	}

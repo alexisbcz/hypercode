@@ -75,7 +75,7 @@ stage_run :: proc(f: ^Flow) {
 		#partial switch c.kind {
 		case .Deleted_By_Them, .Deleted_By_Us:
 			ours := c.kind == .Deleted_By_Them
-			message := fmt.tprintf("File \"%s\" was deleted by %s and modified by %s.\n\nWhat would you like to do?", base.posix_basename(c.path), "them" if ours else "us", "us" if ours else "them")
+			message := fmt.tprintf("File \"%s\" was deleted by %s and modified by %s.\n\nWhat would you like to do?", base.path_basename(c.path), "them" if ours else "us", "us" if ours else "them")
 			switch flow_choose(f, message, c.path, "Keep Our Version" if ours else "Keep Their Version", "Delete File") {
 			case 0: append(&paths, c.path)
 			case 1: append(&removed, c.path)
@@ -90,7 +90,7 @@ stage_run :: proc(f: ^Flow) {
 		if c.group == .Merge && has_conflict_markers(fmt.tprintf("%s/%s", f.root, c.path)) do append(&marked, c.path)
 	}
 	if len(marked) > 0 {
-		message := fmt.tprintf("Are you sure you want to stage %d files with merge conflicts?", len(marked)) if len(marked) > 1 else fmt.tprintf("Are you sure you want to stage %s with merge conflicts?", base.posix_basename(marked[0]))
+		message := fmt.tprintf("Are you sure you want to stage %d files with merge conflicts?", len(marked)) if len(marked) > 1 else fmt.tprintf("Are you sure you want to stage %s with merge conflicts?", base.path_basename(marked[0]))
 		if !flow_confirm(f, message, name_list(marked[:]), "&&Stage") do return
 	}
 	if !flow_hold(f, .Write) do return
@@ -174,15 +174,15 @@ discard_run :: proc(f: ^Flow) {
 	message, detail, button: string
 	switch {
 	case only_deleted:
-		message = fmt.tprintf("Are you sure you want to restore \"%s\"?", base.posix_basename(names[0])) if len(names) == 1 else fmt.tprintf("Are you sure you want to restore %d files?", len(names))
+		message = fmt.tprintf("Are you sure you want to restore \"%s\"?", base.path_basename(names[0])) if len(names) == 1 else fmt.tprintf("Are you sure you want to restore %d files?", len(names))
 		detail = name_list(names[:])
 		button = "&&Restore File" if len(names) == 1 else "&&Restore Files"
 	case to_trash == len(names):
-		message = fmt.tprintf("Are you sure you want to delete the following untracked file: \"%s\"?", base.posix_basename(names[0])) if len(names) == 1 else fmt.tprintf("Are you sure you want to delete the %d untracked files?", len(names))
+		message = fmt.tprintf("Are you sure you want to delete the following untracked file: \"%s\"?", base.path_basename(names[0])) if len(names) == 1 else fmt.tprintf("Are you sure you want to delete the %d untracked files?", len(names))
 		detail = fmt.tprintf("%s\n\nYou can restore %s from the Trash.", name_list(names[:]), "this file" if len(names) == 1 else "these files")
 		button = "&&Move to Trash"
 	case:
-		message = fmt.tprintf("Are you sure you want to discard changes in \"%s\"?", base.posix_basename(names[0])) if len(names) == 1 else fmt.tprintf("Are you sure you want to discard ALL changes in %d files?", len(names))
+		message = fmt.tprintf("Are you sure you want to discard changes in \"%s\"?", base.path_basename(names[0])) if len(names) == 1 else fmt.tprintf("Are you sure you want to discard ALL changes in %d files?", len(names))
 		trash_note := fmt.tprintf("\n%d untracked files go to the Trash.", to_trash) if to_trash > 0 else ""
 		detail = fmt.tprintf("%s\n\nThis is IRREVERSIBLE: the changes of the tracked files will be FOREVER LOST.%s", name_list(names[:]), trash_note)
 		button = "&&Discard File" if len(names) == 1 else fmt.tprintf("&&Discard All %d Files", len(names))
@@ -300,7 +300,7 @@ flow_save_documents :: proc(f: ^Flow, setting: string, action: string, staged_on
 		u.names = kept
 	}
 	if len(u.names) == 0 do return true
-	message := fmt.tprintf("The following file has unsaved changes which won't be included if you %s: %s.\n\nWould you like to save it first?", action, base.posix_basename(u.names[0])) if len(u.names) == 1 else fmt.tprintf("There are %d unsaved files.\n\nWould you like to save them before you %s?", len(u.names), action)
+	message := fmt.tprintf("The following file has unsaved changes which won't be included if you %s: %s.\n\nWould you like to save it first?", action, base.path_basename(u.names[0])) if len(u.names) == 1 else fmt.tprintf("There are %d unsaved files.\n\nWould you like to save them before you %s?", len(u.names), action)
 	switch flow_choose(f, message, name_list(u.names[:]), "&&Save & Continue", "Continue &&Without Saving") {
 	case 0:
 	case 1: return true

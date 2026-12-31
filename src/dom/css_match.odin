@@ -891,6 +891,7 @@ attribute_changed :: proc(n: ^Node, name: Atom, old_hash, new_hash: u64, old: st
 	feature_changed(n, key_make(.Attr, u64(name)))
 	attribute_effect(n, name)
 	notify_attribute(n, name, old)
+	if n.doc.accessibility != nil do accessible_attribute_changed(n, name)
 }
 
 @(private)

@@ -57,7 +57,6 @@ Status: type-checked only, never run.
 - **Language detection** uses names and the first line, not the contents.
 - **Saving**: `editor.formatOnSave` formats whole files, not only modified lines; no code actions on save, no saving with `sudo`.
 - **Backups** are written about one second after an edit (five for large files), so a crash can lose that much.
-- Only macOS has the native part (`text_file_io_darwin.odin`).
 
 ## Bulk edits (rename, code actions, language servers)
 
@@ -70,3 +69,15 @@ Status: type-checked only, never run.
 - A save that still waits for a formatter or language server when the window ends writes the text as it is.
 - Closing waits for running saves and backups, at most the ten seconds of the shell. What still runs then completes in the background, and a
   failure shows in another window, or on stderr when there is none.
+
+## Linux
+
+- Saving replaces the file (mode, owner where allowed, extended attributes and access lists are kept, links are followed), with the same
+  fallback to writing in place as on macOS. The creation time becomes that of the last save: Linux has no call to set it. Flags of
+  `chattr` such as `nodump` are lost; a file with `+i` is not written ("Operation not permitted") and
+  the editor does not offer to unlock it: only root can.
+
+## Windows
+
+- Saving: `ReplaceFileW` keeps the attributes, the access list and the streams. Where it cannot be used (links with several names, some network drives) the file is written in
+  place, after the text went to the recovery folder. Checked on Windows Server 2025 by `scripts/windows_sys_test`.

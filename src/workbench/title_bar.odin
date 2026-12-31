@@ -31,6 +31,7 @@ Title_Bar :: struct {
 	hover:          base_ui.Managed_Hover,
 	title:          string, // owned
 	updater:        base.Run_Once_Scheduler,
+	menus:          ^Title_Menus, // and the buttons of the window; nil on macOS, which has its own
 	editor_store:   base.Disposable_Store,
 	store:          base.Disposable_Store,
 }
@@ -76,6 +77,8 @@ title_bar_create :: proc(w: ^Workbench) -> ^Title_Bar {
 		t := (^Title_Bar)(data)
 		popup_menu_show(t.w, {menu = platform.MENU_GLOBAL_ACTIVITY, anchor = t.manage})
 	})
+
+	when !base.IS_MACINTOSH do t.menus = title_menus_create(w, t.left, t.right)
 
 	sh_listen(&t.store, t.element, .Mouse_Down, t, proc(data: rawptr, e: ^dom.Event) {
 		t := (^Title_Bar)(data)
@@ -127,6 +130,7 @@ title_bar_connect_editors :: proc(w: ^Workbench) {
 @(private)
 title_bar_destroy :: proc(t: ^Title_Bar) {
 	if t == nil do return
+	title_menus_destroy(t.menus)
 	base_ui.managed_hover_dispose(&t.hover)
 	base.run_once_scheduler_destroy(&t.updater)
 	base.store_destroy(&t.editor_store)
@@ -162,9 +166,10 @@ title_bar_layout :: proc(w: ^Workbench, width: f64) {
 	controls := gfx.window_controls_rect(w.window)
 	space := f64(controls.w) / zoom
 	if space > 0 do space += f64(controls.x) / zoom + 8 / zoom
-	dom.style_set_px(t.left, .Min_Width, space)
+	if t.menus == nil do dom.style_set_px(t.left, .Min_Width, space)
 	sh_show(t.manage, !layout_is_visible(w, .Activity_Bar) && !layout_is_zen_mode(w))
 	dom.toggle_class(t.element, "narrow", width < 640)
+	if t.menus != nil do title_menus_layout(t.menus, width)
 }
 
 @(private)

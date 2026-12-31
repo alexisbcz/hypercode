@@ -402,7 +402,7 @@ launch_of_definition :: proc(o: ^base.Js_Object, a: mem.Allocator) -> (launch: ^
 	suffix := strings.concatenate({" - ", strings.trim_suffix(path, "/")}, a) if path != "" else ""
 	launch = base.js_object_create(a)
 	folder := "${workspaceFolder}"
-	if path != "" do folder = base.posix_join(folder, path, allocator = a)
+	if path != "" do folder = base.path_join(folder, path, allocator = a)
 	js_put_text(launch, "cwd", folder, a)
 	args := make([dynamic]string, context.temp_allocator)
 	name := ""

@@ -32,7 +32,10 @@ application_paths :: proc() -> (p: Application_Paths) {
 
 @(private)
 absolute_path :: proc(path: string, allocator := context.allocator) -> string {
-	if out, err := os.get_absolute_path(path, allocator); err == nil do return out
+	if out, err := os.get_absolute_path(path, context.temp_allocator if base.IS_WINDOWS else allocator); err == nil {
+		when ODIN_OS == .Windows do return base.win_path_as_on_disk(out, allocator)
+		else do return out
+	}
 	return strings.clone(path, allocator)
 }
 

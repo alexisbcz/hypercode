@@ -1533,7 +1533,7 @@ text_file_save_as :: proc(f: ^Text_File, target: Maybe(base.Uri) = nil) -> ^base
 		}
 		folder := base.Uri{scheme = base.SCHEMAS_FILE, path = "/"}
 		if len(w.workspace.folders) > 0 do folder = w.workspace.folders[0].uri
-		else do folder = base.uri_file(os.get_env("HOME", context.temp_allocator), context.temp_allocator)
+		else do folder = base.uri_file(base.home_folder(context.temp_allocator), context.temp_allocator)
 		default = base.resources_join_path(folder, name, allocator = context.temp_allocator)
 	}
 	picked := w.services.file_dialog.pick_file_to_save(w.services.file_dialog.data, default, nil)

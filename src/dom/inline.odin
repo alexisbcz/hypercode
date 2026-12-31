@@ -397,6 +397,15 @@ vertical_shift :: proc(doc: ^Document, s: ^Style, parent: ^Open_Box, above, belo
 	return 0
 }
 
+// Whether a line may break between two neighbours: the nearest box around both decides.
+@(private = "file")
+wraps_between :: proc(a, b: ^Node) -> bool {
+	for p := flat_parent(a); p != nil; p = flat_parent(p) do if contains_composed(p, b) {
+		return p.style == nil || p.style.white_space != .Nowrap && p.style.white_space != .Pre
+	}
+	return true
+}
+
 // Finds where the line starting at `from` ends. `hard` = ended by a newline (which is consumed).
 @(private = "file")
 line_end :: proc(r: ^Inline, from: Pos, avail, indent: f64) -> (end: Pos, hard: bool) {
@@ -414,7 +423,7 @@ line_end :: proc(r: ^Inline, from: Pos, avail, indent: f64) -> (end: Pos, hard: 
 		case .Text:
 			sh := it.sh
 			if !it.wraps {
-				if started && prev != 0 && prev == ' ' do brk = {i, off}
+				if started && prev == ' ' && i > from.item && wraps_between(r.items[i - 1].node, it.node) do brk = {i, off}
 				w := f64(sh.xs[it.n] - sh.xs[off])
 				if x + w > avail + EPS && brk.item >= 0 do return brk, false
 				x += w

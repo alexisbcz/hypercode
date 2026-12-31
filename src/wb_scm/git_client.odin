@@ -39,7 +39,7 @@ STRIPPED := [?]string {
 	"GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_OBJECT_DIRECTORY", "GIT_ALTERNATE_OBJECT_DIRECTORIES", "GIT_COMMON_DIR", "GIT_NAMESPACE", "GIT_PREFIX",
 	"GIT_QUARANTINE_PATH", "GIT_CEILING_DIRECTORIES", "GIT_EXTERNAL_DIFF", "GIT_DIFF_OPTS", "GIT_PAGER", "GIT_EDITOR", "GIT_SEQUENCE_EDITOR", "GIT_ASKPASS",
 	"GIT_TERMINAL_PROMPT", "GIT_LITERAL_PATHSPECS", "GIT_GLOB_PATHSPECS", "GIT_NOGLOB_PATHSPECS", "GIT_ICASE_PATHSPECS", "GIT_OPTIONAL_LOCKS",
-	"GIT_REFLOG_ACTION", "GIT_TRACE", "GIT_FLUSH", "SSH_ASKPASS", "SSH_ASKPASS_REQUIRE", "SSH_ASKPASS_PROMPT", "HYPERCODE_ASKPASS_DIR",
+	"GIT_REFLOG_ACTION", "GIT_TRACE", "GIT_FLUSH", "SSH_ASKPASS", "SSH_ASKPASS_REQUIRE", "SSH_ASKPASS_PROMPT", "HYPERCODE_ASKPASS_DIR", "HYPERCODE_ASKPASS_PIPE",
 	"LC_ALL", "LANG", "LC_MESSAGES", "LANGUAGE", "GCM_INTERACTIVE",
 }
 
@@ -64,7 +64,7 @@ git_client_find :: proc(s: ^Scm, environment: []string) {
 	list := make([dynamic]string, a)
 	outer: for v in environment {
 		name, _, _ := strings.partition(v, "=")
-		for other in STRIPPED do if name == other do continue outer
+		for other in STRIPPED do if name == other || base.IS_WINDOWS && strings.equal_fold(name, other) do continue outer
 		if strings.has_prefix(name, "GIT_CONFIG_") do continue
 		append(&list, strings.clone(v, a))
 	}
@@ -75,11 +75,11 @@ git_client_find :: proc(s: ^Scm, environment: []string) {
 		context.temp_allocator = context.allocator
 		q.found.environment = q.environment
 		if q.configured != "" {
-			path := q.configured
-			if strings.has_prefix(path, "~/") {
-				for v in q.environment do if strings.has_prefix(v, "HOME=") do path = strings.concatenate({v[5:], path[1:]})
-			}
-			if try_git(q, path) do return
+			if try_git(q, expand_home(q.environment, q.configured)) do return
+		}
+		when ODIN_OS == .Windows {
+			git_client_find_windows(q)
+			return
 		}
 		for v in q.environment do if strings.has_prefix(v, "PATH=") {
 			for directory in strings.split(v[5:], ":") {
@@ -104,10 +104,27 @@ git_client_find :: proc(s: ^Scm, environment: []string) {
 	})
 }
 
+when ODIN_OS == .Windows {
+	@(private = "file")
+	git_client_find_windows :: proc(q: ^Search) {
+		variable :: proc(q: ^Search, name: string) -> string {
+			for v in q.environment do if len(v) > len(name) && v[len(name)] == '=' && strings.equal_fold(v[:len(name)], name) do return v[len(name) + 1:]
+			return ""
+		}
+		if path := base.win_find_program("git", variable(q, "PATH")); path != "" && try_git(q, path) do return
+		// Where the installer puts it, for everybody or for one user
+		for name in ([4]string{"ProgramW6432", "ProgramFiles", "ProgramFiles(x86)", "LocalAppData"}) {
+			folder := variable(q, name)
+			if folder == "" do continue
+			if try_git(q, fmt.tprintf("%s%s/Git/cmd/git.exe", base.win_editor_path(folder), "/Programs" if name == "LocalAppData" else "")) do return
+		}
+	}
+}
+
 @(private = "file")
 try_git :: proc(q: ^Search, path: string) -> bool {
-	if !strings.has_prefix(path, "/") || !path_is_executable(path) do return false
-	if path == "/usr/bin/git" {
+	if !base.path_is_absolute(path) || !path_is_executable(path) do return false
+	if base.IS_MACINTOSH && path == "/usr/bin/git" {
 		// Without the command line tools this one opens a dialog of the system
 		r := process_run(&q.control, {executable = "/usr/bin/xcode-select", arguments = {"-p"}, environment = q.environment, max_output = 1 << 16}, context.allocator)
 		if r.failure != .None || r.exit_code != 0 do return false
@@ -129,6 +146,14 @@ try_git :: proc(q: ^Search, path: string) -> bool {
 	q.found.executable = strings.clone(path)
 	q.found.version = version
 	return true
+}
+
+// "~/" at the start becomes the home folder of the environment.
+@(private)
+expand_home :: proc(environment: []string, path: string) -> string {
+	if !strings.has_prefix(path, "~/") do return path
+	for v in environment do if strings.has_prefix(v, "HOME=") do return strings.concatenate({v[5:], path[1:]})
+	return strings.concatenate({base.home_folder(), path[1:]}) if base.IS_WINDOWS else path
 }
 
 // The form of `git status` that is read here came with this version.

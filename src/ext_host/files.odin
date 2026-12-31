@@ -5,6 +5,7 @@ package ext_host
 import "core:fmt"
 import "core:os"
 import "core:strings"
+@(require) import "hc:base"
 import "hc:lsp"
 
 @(private = "file", rodata)
@@ -50,6 +51,7 @@ host_environment :: proc(inherited: []string, socket: string) -> []string {
 		equals := strings.index_byte(entry, '=')
 		if equals <= 0 do continue
 		name := entry[:equals]
+		when ODIN_OS == .Windows do name = strings.to_upper(name, context.temp_allocator)
 		switch name {
 		case "DEBUG", "NODE_OPTIONS", "NODE_INSPECT_RESUME_ON_START", "NODE_CHANNEL_FD", "ELECTRON_RUN_AS_NODE": continue
 		}
@@ -57,6 +59,6 @@ host_environment :: proc(inherited: []string, socket: string) -> []string {
 		append(&out, entry)
 	}
 	append(&out, fmt.tprintf("VSCODE_EXTHOST_IPC_HOOK=%s", socket))
-	append(&out, fmt.tprintf("VSCODE_PID=%d", os.get_pid()), fmt.tprintf("VSCODE_CWD=%s", lsp.environment_get(inherited, "HOME")))
+	append(&out, fmt.tprintf("VSCODE_PID=%d", os.get_pid()), fmt.tprintf("VSCODE_CWD=%s", base.home_folder() when ODIN_OS == .Windows else lsp.environment_get(inherited, "HOME")))
 	return out[:]
 }

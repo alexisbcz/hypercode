@@ -303,6 +303,7 @@ session_key_binding :: proc(data: rawptr, action: ^base.Action) -> ^base.Resolve
 // window. Menus with content of their own, such as a filter, are found by base_ui.context_menu_is_native_capable.
 @(private = "file")
 prefers_custom :: proc(m: ^Menu_Session) -> bool {
+	when !base.IS_MACINTOSH do return true // gfx has no native menus there
 	r, s := &m.request, m.service
 	doc: ^dom.Document
 	mouse, is_mouse := r.get_anchor(r.data).(base_ui.Standard_Mouse_Event)

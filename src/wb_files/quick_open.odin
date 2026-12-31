@@ -417,8 +417,9 @@ file_picks :: proc(f: ^Files, filter: string, query: base.Prepared_Query, histor
 
 	exact := make([dynamic]string)
 	typed := strings.trim_space(filter)
-	if typed == "~" || strings.has_prefix(typed, "~/") do typed = strings.concatenate({os.get_env("HOME", temp()), typed[1:]}, temp())
-	if strings.has_prefix(typed, "/") {
+	if typed == "~" || strings.has_prefix(typed, "~/") do typed = strings.concatenate({base.home_folder(temp()), typed[1:]}, temp())
+	if base.IS_WINDOWS do typed, _ = strings.replace_all(typed, "\\", "/", temp())
+	if base.path_is_absolute(typed) {
 		r.is_absolute = true
 		append(&exact, strings.clone(typed))
 	} else if strings.index_byte(typed, '/') >= 0 || strings.index_byte(typed, '.') >= 0 {

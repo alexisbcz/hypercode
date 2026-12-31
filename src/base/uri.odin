@@ -128,8 +128,8 @@ uri_from :: proc(
 	return uri, uri_validate(uri, strict) == .None
 }
 
-// Like the platform's file system wants it: handles UNC paths, lower-cases the drive letter unless
-// `keep_drive_letter_casing`, and uses the platform's separator. Not for display.
+// The path in the file system: handles UNC paths and lower-cases the drive letter unless `keep_drive_letter_casing`. The separator is "/"
+// on every system, unlike upstream: the Windows files convert paths when they call the system (docs/PLATFORMS.md). Not for display.
 uri_to_fs_path :: proc(u: Uri, keep_drive_letter_casing := false, allocator := context.allocator) -> string {
 	value: string
 	if u.authority != "" && len(u.path) > 1 && u.scheme == "file" {
@@ -139,9 +139,6 @@ uri_to_fs_path :: proc(u: Uri, keep_drive_letter_casing := false, allocator := c
 		if !keep_drive_letter_casing do (transmute([]u8)value)[0] |= 0x20
 	} else {
 		value = strings.clone(u.path, allocator)
-	}
-	when IS_WINDOWS {
-		for &c in transmute([]u8)value do if c == '/' do c = '\\'
 	}
 	return value
 }
@@ -221,6 +218,15 @@ uri_file :: proc(path: string, allocator := context.allocator) -> (uri: Uri, ok:
 		else do authority, path = path[2:2 + i], path[2 + i:]
 	}
 	return uri_from("file", authority, path, allocator = allocator)
+}
+
+// "file://" and an absolute path as it is, without any escapes, for the addresses of pictures.
+file_url :: proc(path: string, allocator := context.allocator) -> string {
+	when IS_WINDOWS {
+		if strings.has_prefix(path, "//") do return strings.concatenate({"file:", path}, allocator)
+		if !strings.has_prefix(path, "/") do return strings.concatenate({"file:///", path}, allocator)
+	}
+	return strings.concatenate({"file://", path}, allocator)
 }
 
 // Joins path fragments to the path and normalizes the result. The uri must have a path.

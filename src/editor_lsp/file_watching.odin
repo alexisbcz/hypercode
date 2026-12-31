@@ -121,8 +121,8 @@ start_watching_root :: proc(s: ^Pool_Server) {
 	runtime.DEFAULT_TEMP_ALLOCATOR_TEMP_GUARD()
 	// A single file in the home folder is no reason to watch all of it.
 	root := base.uri_fs_path(s.root, context.temp_allocator)
-	home := os.get_env("HOME", context.temp_allocator)
-	if root == "/" || home != "" && (home == root || strings.has_prefix(home, strings.concatenate({root, "/"}, context.temp_allocator))) do return
+	home := base.home_folder(context.temp_allocator)
+	if root == "/" || base.IS_WINDOWS && base.path_dirname(root) == root || home != "" && (home == root || strings.has_prefix(home, strings.concatenate({root, "/"}, context.temp_allocator))) do return
 	s.watch = platform.file_service_watch(files, s.root, {
 		recursive = true,
 		excludes  = {"**/.git/objects/**", "**/.git/subtree-cache/**", "**/.hg/store/**"},

@@ -59,19 +59,28 @@ composition_end :: proc(w: ^Window_Impl, text: string16) {
 @(private = "file")
 input_context :: proc(w: ^Window_Impl) -> id { return send(id, w.view, "inputContext") }
 
-// Drops an unfinished composition. The input method must not keep its candidate window open.
+// Ends an unfinished composition and keeps its text, as browsers do. The input method must not keep its candidate window open.
 @(private = "file")
-composition_cancel :: proc(w: ^Window_Impl) {
+composition_finish :: proc(w: ^Window_Impl) {
 	if len(w.marked) == 0 && !w.composing do return
+	runtime.DEFAULT_TEMP_ALLOCATOR_TEMP_GUARD()
+	// What the input method did with the key that is being handled belongs to this composition. Without one it is just about to start.
+	ops := slice.clone(w.ime_ops[:], context.temp_allocator)
+	clear(&w.ime_ops)
+	text := slice.clone(w.marked[:], context.temp_allocator)
 	clear(&w.marked)
 	w.marked_selection = {}
 	send(nil, input_context(w), "discardMarkedText")
-	composition_end(w, {})
+	for op in ops {
+		if w.composing do ime_apply(w, op)
+		else do delete(op.text)
+	}
+	if w.composing do ime_apply(w, {kind = .Insert, text = transmute(string16)slice.clone(text)})
 }
 
 @(private)
 input_focus_lost :: proc(w: ^Window_Impl) {
-	composition_cancel(w)
+	composition_finish(w)
 }
 
 // Rectangle of the caret (or of the composed text) in window coordinates; candidate windows open next to it.
@@ -83,16 +92,17 @@ window_set_ime_rect :: proc(w: ^Window, rect: Rect) {
 }
 
 // Whether a text field has the focus. While disabled there are only Key_Events: no Text_Event and no composition.
-// Enabled by default. Disabling cancels a running composition.
+// Enabled by default. Disabling ends a running composition.
 window_set_ime_enabled :: proc(w: ^Window, enabled: bool) {
 	i := impl(w)
 	if i.ime_enabled == enabled do return
-	if !enabled do composition_cancel(i)
+	if !enabled do composition_finish(i)
 	i.ime_enabled = enabled
 }
 
-// Ends a running composition without its text, e.g. when the caret is moved with the mouse.
-window_cancel_composition :: proc(w: ^Window) { composition_cancel(impl(w)) }
+// Ends a running composition, e.g. when the caret is moved with the mouse. Its text is committed: Composition_Event(End) and Text_Event
+// arrive before this returns.
+window_cancel_composition :: proc(w: ^Window) { composition_finish(impl(w)) }
 
 // Shows the emoji and symbol panel; the choice arrives as Text_Event.
 window_show_emoji_panel :: proc(w: ^Window) { send(nil, app.ns, "orderFrontCharacterPalette:", id(nil)) }
@@ -108,6 +118,15 @@ printable :: proc(text: string16) -> bool {
 	return false
 }
 
+// The part of the composed text that a replacement range names. Not ok: the range names nothing, or text outside of the composition,
+// which is not known here; then the whole composition is meant.
+@(private = "file")
+marked_part :: proc(w: ^Window_Impl, r: NSRange) -> (from, to: int, ok: bool) {
+	n := uint(len(w.marked))
+	if n == 0 || r.location > n || r.length > n - r.location do return
+	return int(r.location), int(r.location + r.length), true
+}
+
 @(private = "file")
 insert_text :: proc "c" (self: id, _: SEL, object: id, replacement: NSRange) {
 	context = app.ctx
@@ -117,9 +136,12 @@ insert_text :: proc "c" (self: id, _: SEL, object: id, replacement: NSRange) {
 	runtime.DEFAULT_TEMP_ALLOCATOR_TEMP_GUARD()
 	was_marked := len(w.marked) > 0
 	if was_marked do w.ime_touched = true
+	text := string16_from_ns(object)
+	if from, to, ok := marked_part(w, replacement); ok {
+		text = transmute(string16)slice.concatenate([][]u16{w.marked[:from], transmute([]u16)text, w.marked[to:]}, context.temp_allocator)
+	}
 	clear(&w.marked)
 	w.marked_selection = {}
-	text := string16_from_ns(object)
 	if !printable(text) {
 		if was_marked do ime_op(w, {kind = .Mark})
 		return
@@ -137,10 +159,14 @@ set_marked_text :: proc "c" (self: id, _: SEL, object: id, selected, replacement
 	runtime.DEFAULT_TEMP_ALLOCATOR_TEMP_GUARD()
 	text := string16_from_ns(object)
 	w.ime_touched = true
-	clear(&w.marked)
-	append(&w.marked, ..transmute([]u16)text)
 	start := min(selected.location, uint(len(text))) if selected.location != NOT_FOUND else uint(len(text))
 	length := min(selected.length, uint(len(text)) - start)
+	if from, to, ok := marked_part(w, replacement); ok {
+		start += uint(from)
+		text = transmute(string16)slice.concatenate([][]u16{w.marked[:from], transmute([]u16)text, w.marked[to:]}, context.temp_allocator)
+	}
+	clear(&w.marked)
+	append(&w.marked, ..transmute([]u16)text)
 	w.marked_selection = {start, length}
 	ime_op(w, {.Mark, text, int(start), int(length)})
 }

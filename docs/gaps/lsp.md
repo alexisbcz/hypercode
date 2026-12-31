@@ -1,6 +1,6 @@
 # Gaps: lsp
 
-Status: type-checked only, never run.
+Status: tried on macOS with the servers that `docs/BUGS.md` names.
 
 ## Left to the next wave
 
@@ -10,7 +10,6 @@ Status: type-checked only, never run.
 
 ## Not supported
 
-- Processes only on macOS (`process_darwin.odin`). Other systems need their own `os_process_*` procedures.
 - Transports other than stdio (sockets, pipes, and upstream's WebSocket, worker and iframe transports).
 - Notebook documents, call and type hierarchy, monikers, inline values and inline completions: types and requests exist, but they are not announced to the server and nothing drives them. Upstream has no adapters for them either.
 - `workspace/diagnostic`: never requested; only open documents are asked for (`textDocument/diagnostic`).
@@ -35,3 +34,8 @@ Status: type-checked only, never run.
 - The server list has definitions for languages that Monaco does not define (`odin`, `zig`). They start working when the editor registers those language ids.
 - Commands, arguments, root markers and settings of the built-in servers were written from memory of their documentation. None was started.
 - Five crashes in three minutes stop the restarts until `client_start` is called.
+
+## Windows
+
+- Checked on Windows Server 2025 by `scripts/windows_sys_test`.
+- There is no SIGTERM: a server that shall end gets the end of its input, and its job is ended 3 seconds later.

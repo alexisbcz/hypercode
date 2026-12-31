@@ -64,9 +64,9 @@ find_init :: proc(v: ^Terminal_View) {
 		label = "Find",
 		placeholder = "Find",
 		show_common_find_toggles = true,
-		append_case_sensitive_label = "" if v.settings.no_key_bindings else " (⌥⌘C)",
-		append_whole_words_label = "" if v.settings.no_key_bindings else " (⌥⌘W)",
-		append_regex_label = "" if v.settings.no_key_bindings else " (⌥⌘R)",
+		append_case_sensitive_label = "" if v.settings.no_key_bindings else (" (⌥⌘C)" when ODIN_OS == .Darwin else " (Alt+C)"),
+		append_whole_words_label = "" if v.settings.no_key_bindings else (" (⌥⌘W)" when ODIN_OS == .Darwin else " (Alt+W)"),
+		append_regex_label = "" if v.settings.no_key_bindings else (" (⌥⌘R)" when ODIN_OS == .Darwin else " (Alt+R)"),
 		validation = {data = v, validate = validate_query},
 		toggle_styles = {
 			input_active_option_border = "var(--terminal-option-border)",
