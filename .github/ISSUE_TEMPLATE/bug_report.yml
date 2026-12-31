@@ -1,0 +1,34 @@
+name: Bug report
+description: Something crashes, looks wrong or doesn't do what it should.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Known bugs are in docs/BUGS.md. For security problems, follow SECURITY.md instead of this form.
+  - type: textarea
+    id: steps
+    attributes:
+      label: What did you do?
+      description: The steps, and the kind of file or folder you had open.
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: What happened, and what did you expect?
+      description: Screenshots help.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Commit and macOS version
+      placeholder: "a1b2c3d, macOS 26.1, Apple silicon"
+    validations:
+      required: true
+  - type: textarea
+    id: crash
+    attributes:
+      label: Crash report
+      description: The newest Hypercode file in ~/Library/Logs/DiagnosticReports. Remove private names first.
+      render: text

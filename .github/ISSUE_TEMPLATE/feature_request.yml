@@ -1,0 +1,11 @@
+name: Feature request
+description: Something you miss.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: What do you want to do?
+      description: The problem first. If VS Code or another editor does it, say which feature.
+    validations:
+      required: true

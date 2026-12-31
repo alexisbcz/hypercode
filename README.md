@@ -1,0 +1,113 @@
+# ![Hypercode, a native code editor written in Odin](docs/images/banner.png)
+
+<p align="center">
+  <b>The editor you know, without the browser inside.</b><br>
+  A VS Code-like editor for macOS, written in <a href="https://odin-lang.org">Odin</a>. No Electron, no web view, no JavaScript.
+</p>
+
+<p align="center">
+  <a href="LICENSE"><img alt="MIT License" src="https://shieldcn.dev/badge/license-MIT.svg?size=xs&amp;variant=secondary"></a>
+  <a href="#build-it"><img alt="macOS 13 or later" src="https://shieldcn.dev/badge/platform-macOS_13%2B.svg?size=xs&amp;variant=secondary"></a>
+  <a href="https://odin-lang.org"><img alt="Written in Odin" src="https://shieldcn.dev/badge/written_in-Odin.svg?size=xs&amp;variant=secondary"></a>
+  <a href="#good-to-know"><img alt="Status: early" src="https://shieldcn.dev/badge/status-early.svg?size=xs&amp;variant=secondary"></a>
+  <a href="CONTRIBUTING.md"><img alt="Pull requests welcome" src="https://shieldcn.dev/badge/PRs-welcome.svg?size=xs&amp;variant=secondary"></a>
+</p>
+
+<p align="center">
+  <a href="https://x.com/alexisbouchez"><img alt="Follow @alexisbouchez on X" src="https://shieldcn.dev/badge/Follow_%40alexisbouchez-000000.svg?size=xs&amp;logoColor=fff&amp;logo=x"></a>
+  <a href="https://alexisbouchez.com"><img alt="Visit alexisbouchez.com" src="https://shieldcn.dev/badge/alexisbouchez.com-3D4AD6.svg?size=xs&amp;logoColor=fff"></a>
+  <a href="https://github.com/alexisbcz/hypercode"><img alt="Star on GitHub" src="https://shieldcn.dev/badge/Star_on_GitHub-1F883D.svg?size=xs&amp;logoColor=fff&amp;logo=github"></a>
+</p>
+
+<p align="center">
+  <a href="#whats-in-it">What's in it</a> ·
+  <a href="#build-it">Build it</a> ·
+  <a href="#how-it-works">How it works</a> ·
+  <a href="#good-to-know">Good to know</a> ·
+  <a href="#docs">Docs</a> ·
+  <a href="CONTRIBUTING.md">Contribute</a>
+</p>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/editor-dark.png">
+  <img alt="Hypercode with its own source code open: file tree, editor, minimap and terminal" src="docs/images/editor-light.png">
+</picture>
+
+## What's in it
+
+- **The Monaco editor, as native code.** Multiple cursors, folding, minimap, find and replace, snippets, suggestions, sticky scroll.
+- **A real terminal.** Splits, tabs and `vim`, on [libghostty](https://github.com/ghostty-org/ghostty).
+- **Git.** Stage by file or by hunk, commit, and read diffs side by side.
+- **Search.** Quick open, command palette, and find and replace across files.
+- **Highlighting without grammars.** Hand-written lexers ported from [Pierre Highlights](https://github.com/pierrecomputer/pierre), for more than 150 languages.
+- **Language servers and debuggers.** Clients for LSP and DAP are in. They still need [real testing](#good-to-know).
+- **Your habits.** The same shortcuts, `settings.json` and `keybindings.json` format, and themes in VS Code's format.
+
+## Build it
+
+There is no download yet. You need a Mac with Xcode's command line tools, [Odin](https://odin-lang.org/docs/install/) `dev-2026-09` and [Zig](https://ziglang.org/download/) `0.17` (only to compile libghostty).
+
+```sh
+git clone https://github.com/alexisbcz/hypercode && cd hypercode
+
+# libghostty, at the commit Hypercode is written against
+git init -q upstream/ghostty
+git -C upstream/ghostty fetch --depth 1 https://github.com/ghostty-org/ghostty 96e0008d8cd84f4e7ee15378ac2d2d8a2036ec9d
+git -C upstream/ghostty checkout -q FETCH_HEAD
+scripts/build_ghostty.sh
+
+# the app
+scripts/build.sh release
+open build/Hypercode.app
+```
+
+The result is one 35 MB program with its fonts, icons and themes inside.
+
+## How it works
+
+Hypercode doesn't wrap a web editor. It ports the libraries to Odin and draws everything itself with Metal and CoreText.
+
+| Job | Comes from |
+| --- | --- |
+| Text model, cursors, editor view and features | [Monaco](https://github.com/microsoft/vscode) |
+| Highlighting, diffs, file tree, Markdown, themes, icons | [Pierre](https://pierre.computer) |
+| Terminal emulation | [libghostty](https://github.com/ghostty-org/ghostty), linked as a library |
+| Windows, GPU drawing, layout, regular expressions, processes | Written for Hypercode |
+
+Monaco's view code expects a browser, so there is a small one underneath: `dom`, a native document tree with the part of CSS that the editor needs. That is what lets the original code be ported almost line by line.
+
+```
+base → gfx → dom → base_ui → platform → editor_common → editor_browser → editor_contrib → workbench → wb_* → app
+```
+
+It comes to 34 packages and about 500,000 lines of Odin, tables of data included. One library per job: [what was chosen, and what was dropped](docs/LIBRARIES.md).
+
+## Good to know
+
+It's early. The basics work, and we use scripted input to check them. Not there yet:
+
+- **Don't trust it with work you can't lose.** Closing with unsaved files and restarting haven't been tested.
+- **Language servers, debugging and tasks** are written but untested.
+- **Speed hasn't been measured**, and neither have very large files and folders.
+- **It hasn't had a security review.** Don't open folders you don't trust.
+- **VS Code extensions** can't be installed yet. That's next.
+- **Windows and Linux** come later. The code is split for it, but only macOS exists today.
+- **VoiceOver** can't read the editor yet.
+
+[Known bugs](docs/BUGS.md) · [Differences from the originals, package by package](docs/gaps)
+
+## Docs
+
+[Library choices](docs/LIBRARIES.md) · [Porting rules](docs/PORTING.md) · [Workbench and features](docs/WORKBENCH.md) · [Editor API](docs/EDITOR_API.md) · [DOM and CSS](docs/DOM.md) · [Highlighting](docs/HIGHLIGHTS.md)
+
+## Contributing
+
+Bug reports, fixes and missing features are all welcome. Start with [CONTRIBUTING.md](CONTRIBUTING.md), and report security problems [privately](SECURITY.md).
+
+## License
+
+[MIT](LICENSE) for Hypercode's own code. The ported libraries, fonts and data keep [their own terms](THIRD-PARTY.md), and it wouldn't exist without them.
+
+Hypercode is an independent project. It isn't affiliated with Microsoft, Pierre or Ghostty.
+
+Made by [Alexis Bouchez](https://alexisbouchez.com) · [@alexisbouchez](https://x.com/alexisbouchez)
