@@ -1,8 +1,8 @@
-# ![Hypercode, a native code editor written in Odin](docs/images/banner.png)
-
 <p align="center">
   <img alt="The icon of Hypercode: a white H on blue" src="assets/app/Hypercode.png" width="128" height="128">
 </p>
+
+# ![Hypercode, a native code editor written in Odin](docs/images/banner.png)
 
 <p align="center">
   <b>The editor you know, without the browser inside.</b><br>
