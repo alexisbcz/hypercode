@@ -1,6 +1,10 @@
 # ![Hypercode, a native code editor written in Odin](docs/images/banner.png)
 
 <p align="center">
+  <img alt="The icon of Hypercode: a white H on blue" src="assets/app/Hypercode.png" width="128" height="128">
+</p>
+
+<p align="center">
   <b>The editor you know, without the browser inside.</b><br>
   A VS Code-like editor for macOS, Linux and Windows, written in <a href="https://odin-lang.org">Odin</a>. No Electron, no web view.
 </p>
@@ -15,7 +19,7 @@
 
 <p align="center">
   <a href="https://x.com/alexisbouchez"><img alt="Follow @alexisbouchez on X" src="https://shieldcn.dev/badge/Follow_%40alexisbouchez-000000.svg?size=xs&amp;logoColor=fff&amp;logo=x"></a>
-  <a href="https://alexisbouchez.com"><img alt="Visit alexisbouchez.com" src="https://shieldcn.dev/badge/alexisbouchez.com-3D4AD6.svg?size=xs&amp;logoColor=fff"></a>
+  <a href="https://alexisbouchez.com"><img alt="Visit alexisbouchez.com" src="https://shieldcn.dev/badge/alexisbouchez.com-0A5AE0.svg?size=xs&amp;logoColor=fff"></a>
   <a href="https://github.com/alexisbcz/hypercode"><img alt="Star on GitHub" src="https://shieldcn.dev/badge/Star_on_GitHub-1F883D.svg?size=xs&amp;logoColor=fff&amp;logo=github"></a>
 </p>
 

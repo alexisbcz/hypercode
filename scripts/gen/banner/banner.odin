@@ -15,12 +15,13 @@ H :: 210
 V3 :: [3]f32
 Color :: [3]u8
 
-SKY := [?]Color{{5, 16, 42}, {7, 27, 72}, {9, 42, 112}, {12, 62, 164}, {18, 86, 214}, {48, 126, 250}}
+SKY := [?]Color{{4, 58, 196}, {8, 74, 220}, {18, 94, 238}, {32, 116, 250}, {50, 142, 255}, {92, 172, 255}} // the blue of the icon
+NAVY := [?]Color{{5, 16, 42}, {7, 27, 72}, {12, 62, 164}, {48, 126, 250}} // the small window
 POST := [?]Color{{14, 48, 120}, {52, 104, 196}, {132, 176, 240}, {204, 224, 253}, {234, 243, 255}, {252, 253, 255}}
 BAR := POST
 WHITE :: Color{250, 251, 255}
 MINT :: Color{86, 226, 196}
-SKY_BLUE :: Color{150, 200, 255}
+SKY_BLUE :: Color{196, 224, 255}
 PINK :: Color{255, 122, 178}
 AMBER :: Color{255, 196, 107}
 INK :: Color{5, 16, 42}
@@ -87,7 +88,7 @@ depth :: proc(p: V3) -> f32 {
 }
 
 turn :: proc(p: V3) -> V3 {
-	yaw, pitch, roll: f32 = 0.50, -0.38, 0.06
+	yaw, pitch, roll: f32 = -0.47, -0.37, 0 // as in the icon
 	q := p
 	q.xy = {q.x * math.cos(roll) + q.y * math.sin(roll), -q.x * math.sin(roll) + q.y * math.cos(roll)}
 	q.yz = {q.y * math.cos(pitch) - q.z * math.sin(pitch), q.y * math.sin(pitch) + q.z * math.cos(pitch)}
@@ -96,7 +97,7 @@ turn :: proc(p: V3) -> V3 {
 }
 
 icon :: proc(cx, cy, scale: f32) {
-	light := linalg.normalize(V3{-0.55, 0.75, 0.75})
+	light := linalg.normalize(V3{0.25, 0.80, 0.75})
 	view := turn({0, 0, 1})
 	for y in 0 ..< H do for x in 0 ..< W {
 		screen := V3{(f32(x) + 0.5 - cx) / scale, -(f32(y) + 0.5 - cy) / scale, 0}
@@ -158,10 +159,10 @@ window :: proc(x, y: int) {
 	fill(x + 3, y + 3, w, h, INK)
 	fill(x + 1, y, w - 2, h, SKY_BLUE); fill(x, y + 1, w, h - 2, SKY_BLUE)
 	fill(x + 2, y + 2, w - 4, h - 4, INK)
-	fill(x + 2, y + 2, w - 4, 9, SKY[3])
+	fill(x + 2, y + 2, w - 4, 9, NAVY[2])
 	for c, i in ([3]Color{PINK, AMBER, MINT}) do fill(x + 6 + i * 6, y + 5, 3, 3, c)
-	fill(x + 2, y + 11, 22, h - 13, SKY[1])
-	for i in 0 ..< 6 do fill(x + 6 + (i % 3 == 0 ? 0 : 3), y + 16 + i * 8, i % 2 == 0 ? 11 : 8, 2, i == 2 ? WHITE : SKY[5])
+	fill(x + 2, y + 11, 22, h - 13, NAVY[1])
+	for i in 0 ..< 6 do fill(x + 6 + (i % 3 == 0 ? 0 : 3), y + 16 + i * 8, i % 2 == 0 ? 11 : 8, 2, i == 2 ? WHITE : NAVY[3])
 	Run :: struct { line, from, length: int, color: Color }
 	runs := [?]Run {
 		{0, 0, 14, SKY_BLUE}, {0, 17, 6, WHITE}, {0, 26, 16, PINK}, {0, 45, 4, WHITE},
@@ -231,7 +232,7 @@ main :: proc() {
 	write(":", 726, 136, 4, 0, MINT)
 	write("{}", 524, 48, 3, 0, AMBER)
 	write("->", 728, 14, 3, 0, PINK)
-	write("Hypercode", 47, 69, 8, 1, INK)
+	write("Hypercode", 47, 69, 8, 1, NAVY[2])
 	write("Hypercode", 44, 66, 8, 1, WHITE)
 	write("native code editor, written in Odin", 45, 145, 2, 0, SKY_BLUE)
 
