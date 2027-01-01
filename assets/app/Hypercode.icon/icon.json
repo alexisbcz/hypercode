@@ -1,7 +1,7 @@
 {
   "fill-specializations" : [
-    { "value" : { "linear-gradient" : [ "srgb:0.36000,0.24000,0.95000,1.00000", "srgb:0.09000,0.04000,0.36000,1.00000" ] } },
-    { "appearance" : "dark", "value" : { "linear-gradient" : [ "srgb:0.17000,0.13000,0.38000,1.00000", "srgb:0.03000,0.02500,0.09000,1.00000" ] } }
+    { "value" : { "linear-gradient" : [ "srgb:0.22000,0.60000,1.00000,1.00000", "srgb:0.02000,0.27000,0.86000,1.00000" ] } },
+    { "appearance" : "dark", "value" : { "linear-gradient" : [ "srgb:0.07000,0.22000,0.48000,1.00000", "srgb:0.01500,0.05000,0.14000,1.00000" ] } }
   ],
   "groups" : [
     {

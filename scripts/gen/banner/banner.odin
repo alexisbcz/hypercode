@@ -15,15 +15,15 @@ H :: 210
 V3 :: [3]f32
 Color :: [3]u8
 
-SKY := [?]Color{{10, 11, 36}, {16, 18, 58}, {24, 27, 88}, {36, 42, 130}, {50, 60, 176}, {66, 80, 222}}
-POST := [?]Color{{24, 27, 88}, {50, 60, 176}, {104, 116, 236}, {164, 174, 255}, {214, 220, 255}, {250, 251, 255}}
-BAR := [?]Color{{8, 62, 80}, {14, 116, 122}, {32, 172, 158}, {86, 226, 196}, {176, 250, 228}, {240, 255, 250}}
+SKY := [?]Color{{5, 16, 42}, {7, 27, 72}, {9, 42, 112}, {12, 62, 164}, {18, 86, 214}, {48, 126, 250}}
+POST := [?]Color{{14, 48, 120}, {52, 104, 196}, {132, 176, 240}, {204, 224, 253}, {234, 243, 255}, {252, 253, 255}}
+BAR := POST
 WHITE :: Color{250, 251, 255}
 MINT :: Color{86, 226, 196}
-LILAC :: Color{164, 174, 255}
+SKY_BLUE :: Color{150, 200, 255}
 PINK :: Color{255, 122, 178}
 AMBER :: Color{255, 196, 107}
-INK :: Color{10, 11, 36}
+INK :: Color{5, 16, 42}
 
 pixels: [W * H]Color
 solid: [W * H]bool // covered by the icon
@@ -156,7 +156,7 @@ orbit :: proc(cx, cy, a, b, tilt: f32, c: Color, nodes: []f32) {
 window :: proc(x, y: int) {
 	w, h :: 112, 76
 	fill(x + 3, y + 3, w, h, INK)
-	fill(x + 1, y, w - 2, h, LILAC); fill(x, y + 1, w, h - 2, LILAC)
+	fill(x + 1, y, w - 2, h, SKY_BLUE); fill(x, y + 1, w, h - 2, SKY_BLUE)
 	fill(x + 2, y + 2, w - 4, h - 4, INK)
 	fill(x + 2, y + 2, w - 4, 9, SKY[3])
 	for c, i in ([3]Color{PINK, AMBER, MINT}) do fill(x + 6 + i * 6, y + 5, 3, 3, c)
@@ -164,9 +164,9 @@ window :: proc(x, y: int) {
 	for i in 0 ..< 6 do fill(x + 6 + (i % 3 == 0 ? 0 : 3), y + 16 + i * 8, i % 2 == 0 ? 11 : 8, 2, i == 2 ? WHITE : SKY[5])
 	Run :: struct { line, from, length: int, color: Color }
 	runs := [?]Run {
-		{0, 0, 14, LILAC}, {0, 17, 6, WHITE}, {0, 26, 16, PINK}, {0, 45, 4, WHITE},
+		{0, 0, 14, SKY_BLUE}, {0, 17, 6, WHITE}, {0, 26, 16, PINK}, {0, 45, 4, WHITE},
 		{1, 6, 12, PINK}, {1, 21, 18, WHITE}, {1, 42, 9, AMBER},
-		{2, 12, 20, LILAC}, {2, 35, 24, MINT},
+		{2, 12, 20, SKY_BLUE}, {2, 35, 24, MINT},
 		{3, 12, 9, WHITE}, {3, 24, 6, AMBER},
 		{4, 6, 5, WHITE},
 		{5, 6, 15, PINK}, {5, 24, 12, WHITE},
@@ -223,9 +223,9 @@ main :: proc() {
 		{384, 150, 1}, {210, 48, 1}, {486, 130, 1}, {20, 120, 1}, {350, 194, 1}, {694, 12, 1}, {786, 118, 1}, {408, 26, 1}, {118, 58, 0}, {270, 20, 0},
 		{496, 190, 0}, {60, 200, 0}, {180, 200, 0}, {560, 14, 0}, {782, 82, 0}, {470, 96, 0}, {14, 70, 0}, {300, 168, 0},
 	}
-	for s in stars do sparkle(s.x, s.y, s.z, s.z > 2 ? WHITE : LILAC)
+	for s in stars do sparkle(s.x, s.y, s.z, s.z > 2 ? WHITE : SKY_BLUE)
 	icon(640, 101, 0.315)
-	orbit(640, 105, 158, 40, -0.30, LILAC, {0.55, 3.5, 5.6})
+	orbit(640, 105, 158, 40, -0.30, SKY_BLUE, {0.55, 3.5, 5.6})
 	window(494, 116)
 	write(":", 716, 136, 4, 0, MINT)
 	write(":", 726, 136, 4, 0, MINT)
@@ -233,7 +233,7 @@ main :: proc() {
 	write("->", 728, 14, 3, 0, PINK)
 	write("Hypercode", 47, 69, 8, 1, INK)
 	write("Hypercode", 44, 66, 8, 1, WHITE)
-	write("native code editor, written in Odin", 45, 145, 2, 0, LILAC)
+	write("native code editor, written in Odin", 45, 145, 2, 0, SKY_BLUE)
 
 	header := fmt.tprintf("P6\n%d %d\n255\n", W, H)
 	data := make([]u8, len(header) + size_of(pixels))
